@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EPPF BIS — Death Claim Live Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: #0f1623;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ─── CONTROL BAR ─── */
+    #control-bar {
+      background: linear-gradient(90deg, #0a4d51 0%, #0d6b71 60%, #0a4d51 100%);
+      color: white;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 14px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      z-index: 100;
+    }
+    .cb-logo { display: flex; align-items: center; gap: 10px; }
+    .cb-logo-badge {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #7ee8ed;
+    }
+    .cb-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.9); }
+    .cb-sep { color: rgba(255,255,255,0.2); font-size: 18px; }
+    #step-label {
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #step-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-shrink: 0; }
+    .ctrl-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: white;
+      padding: 5px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.15s;
+      letter-spacing: 0.02em;
+    }
+    .ctrl-btn:hover:not(:disabled) { background: rgba(255,255,255,0.22); }
+    .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    #step-counter {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.85);
+      min-width: 74px;
+      text-align: center;
+      background: rgba(0,0,0,0.2);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* ─── MAIN LAYOUT ─── */
+    #main-content {
+      display: flex;
+      flex: 1;
+      gap: 18px;
+      padding: 14px 18px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .panel-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .panel-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.35);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      text-align: center;
+    }
+
+    /* ─── PHONE PANEL ─── */
+    #phone-panel {
+      width: 360px;
+      flex-shrink: 0;
+    }
+    #phone-frame {
+      flex: 1;
+      height: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    }
+
+    /* WA Header */
+    #wa-header {
+      background: #075E54;
+      color: white;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 55px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .wa-back { font-size: 20px; opacity: 0.9; cursor: pointer; }
+    .wa-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #128C7E;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 13px; flex-shrink: 0; color: white;
+    }
+    .wa-contact { flex: 1; }
+    .wa-name { font-size: 14.5px; font-weight: 600; line-height: 1.2; }
+    .wa-status { font-size: 11.5px; opacity: 0.8; }
+    .wa-icons { display: flex; gap: 16px; opacity: 0.9; font-size: 16px; }
+
+    /* Chat area */
+    #chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      background-color: #E5DDD5;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M30 0C13.4 0 0 13.4 0 30s13.4 30 30 30 30-13.4 30-30S46.6 0 30 0zm0 54C16.7 54 6 43.3 6 30S16.7 6 30 6s24 10.7 24 24-10.7 24-24 24z' fill='%23ccc2b4' fill-opacity='0.12'/%3E%3C/svg%3E");
+    }
+    #chat-area::-webkit-scrollbar { width: 3px; }
+    #chat-area::-webkit-scrollbar-thumb { background: #bbb; border-radius: 2px; }
+
+    .date-chip {
+      text-align: center;
+      margin: 8px auto 10px;
+      background: rgba(225,245,254,0.88);
+      color: #555;
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 7px;
+      width: fit-content;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.08);
+    }
+
+    /* Blank phone state */
+    .phone-blank {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      color: rgba(0,0,0,0.25);
+      font-size: 13px;
+    }
+    .phone-blank .pb-icon { font-size: 36px; opacity: 0.3; }
+
+    /* Message bubbles */
+    .msg-row { display: flex; flex-direction: column; margin: 2px 0; }
+    .msg-row.bot { align-items: flex-start; }
+    .msg-row.user { align-items: flex-end; }
+    .bubble {
+      max-width: 83%;
+      padding: 7px 9px 5px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.47;
+      word-break: break-word;
+      animation: msgPop 0.2s ease-out;
+    }
+    @keyframes msgPop {
+      from { opacity: 0; transform: scale(0.96) translateY(4px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .bot .bubble {
+      background: white;
+      border-top-left-radius: 0;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+      color: #111;
+    }
+    .user .bubble {
+      background: #DCF8C6;
+      border-top-right-radius: 0;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+      color: #111;
+    }
+    .msg-text { white-space: pre-wrap; }
+    .msg-footer { font-size: 10px; color: #888; }
+    .msg-meta {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 3px; margin-top: 3px;
+    }
+    .msg-time { font-size: 10.5px; color: rgba(0,0,0,0.38); white-space: nowrap; }
+    .msg-ticks { font-size: 12px; color: #4fc3f7; }
+
+    /* QR / Button section */
+    .msg-buttons { margin-top: 8px; border-top: 1px solid rgba(0,0,0,0.08); padding-top: 7px; display: flex; flex-direction: column; gap: 6px; }
+    .qr-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 10px;
+      border: 1.5px solid #25D366;
+      border-radius: 20px;
+      background: white;
+      color: #007B7F;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .qr-btn:hover { background: #f0fdf4; }
+    .qr-btn:active { transform: scale(0.97); }
+    .qr-btn.tapped { background: #e8fdf0; color: #1a8a40; }
+    .cta-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 10px;
+      border: 1.5px solid #128C7E;
+      border-radius: 20px;
+      background: white;
+      color: #128C7E;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+    }
+    .cta-btn:hover { background: #f0f9f8; }
+
+    /* Typing indicator */
+    .typing-row { display: flex; flex-direction: column; align-items: flex-start; margin: 2px 0; }
+    .typing-bubble {
+      display: flex; align-items: center; gap: 4px;
+      padding: 9px 13px;
+      background: white;
+      border-radius: 8px; border-top-left-radius: 0;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+    }
+    .typing-bubble span {
+      width: 7px; height: 7px; background: #90A4AE;
+      border-radius: 50%; display: inline-block;
+      animation: tb 1.3s infinite ease-in-out;
+    }
+    .typing-bubble span:nth-child(2) { animation-delay: .18s; }
+    .typing-bubble span:nth-child(3) { animation-delay: .36s; }
+    @keyframes tb {
+      0%,60%,100% { transform:translateY(0); opacity:.6; }
+      30% { transform:translateY(-5px); opacity:1; }
+    }
+
+    /* Closed banner on phone */
+    .phone-closed-note {
+      text-align: center;
+      margin: 8px 10px;
+      background: rgba(0,0,0,0.07);
+      color: #888;
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 7px;
+    }
+
+    /* Input bar */
+    #wa-input {
+      background: #F0F0F0;
+      padding: 7px 8px;
+      display: flex; align-items: center; gap: 7px;
+      border-top: 1px solid #ddd;
+      flex-shrink: 0;
+    }
+    .wa-ib-icon { font-size: 21px; color: #777; width: 26px; text-align: center; }
+    .wa-text-field {
+      flex: 1; background: white; border-radius: 20px;
+      padding: 8px 14px; font-size: 13.5px; color: #bbb;
+      font-family: inherit;
+    }
+    .wa-send {
+      width: 36px; height: 36px; background: #128C7E;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 15px; flex-shrink: 0; cursor: pointer;
+    }
+
+    /* ─── BROWSER PANEL ─── */
+    #browser-panel { flex: 1; min-width: 0; }
+    #browser-frame {
+      height: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+      background: white;
+    }
+
+    /* Browser chrome */
+    #browser-chrome { background: #dde1e7; flex-shrink: 0; }
+    #tab-bar { display: flex; align-items: flex-end; padding: 7px 10px 0; gap: 2px; }
+    .b-tab {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 14px 7px;
+      background: white;
+      border-radius: 8px 8px 0 0;
+      font-size: 12px; font-weight: 500; color: #333;
+      min-width: 180px; max-width: 240px;
+      border: 1px solid #c6cad2; border-bottom: none;
+      position: relative; bottom: -1px;
+    }
+    .b-tab-fav {
+      width: 14px; height: 14px; background: #007B7F;
+      border-radius: 3px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 9px; flex-shrink: 0;
+    }
+    .b-tab-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .b-tab-close { color: #aaa; font-size: 14px; cursor: pointer; padding: 0 2px; line-height: 1; }
+    .b-tab-close:hover { color: #555; }
+    .b-newtab {
+      width: 26px; height: 26px;
+      display: flex; align-items: center; justify-content: center;
+      color: #666; font-size: 17px; cursor: pointer; border-radius: 50%;
+      margin-bottom: 6px;
+    }
+    .b-newtab:hover { background: rgba(0,0,0,0.08); }
+
+    #url-row {
+      display: flex; align-items: center; gap: 7px;
+      padding: 5px 10px 8px;
+    }
+    .b-navbtn {
+      width: 26px; height: 26px;
+      display: flex; align-items: center; justify-content: center;
+      color: #666; font-size: 14px; cursor: pointer; border-radius: 50%;
+    }
+    .b-navbtn:hover { background: rgba(0,0,0,0.08); }
+    .b-navbtn.dim { opacity: 0.35; cursor: default; }
+    .b-navbtn.dim:hover { background: none; }
+    #url-bar {
+      flex: 1; background: white; border-radius: 20px;
+      padding: 5px 14px; font-size: 12px; color: #333;
+      display: flex; align-items: center; gap: 6px;
+      border: 1px solid #c0c4cc;
+    }
+    .url-lock { color: #4CAF50; font-size: 11px; }
+    .b-ext { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: #666; font-size: 14px; cursor: pointer; }
+
+    /* ─── AGENTCHAT UI ─── */
+    #agentchat {
+      flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* AC global header */
+    #ac-header {
+      background: white;
+      border-bottom: 1px solid #e8e8e8;
+      padding: 0 16px;
+      display: flex; align-items: center;
+      height: 50px; flex-shrink: 0; gap: 10px;
+    }
+    .ac-hlogo { display: flex; align-items: center; gap: 8px; }
+    .ac-hlogo-icon {
+      width: 30px; height: 30px; background: #007B7F;
+      border-radius: 7px; display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 15px; flex-shrink: 0;
+    }
+    .ac-hlogo-name { font-size: 14px; font-weight: 700; color: #1a1a2e; line-height: 1.1; }
+    .ac-hlogo-sub { font-size: 8px; color: #aaa; letter-spacing: 0.05em; text-transform: uppercase; }
+    .ac-h-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #9e9e9e; margin-left: 6px; flex-shrink: 0;
+    }
+    .ac-h-datetime {
+      font-size: 11.5px; color: #555;
+      background: #f5f5f5;
+      padding: 4px 11px; border-radius: 12px;
+      border: 1px solid #e0e0e0;
+    }
+    .ac-h-space { flex: 1; }
+    .ac-h-bell {
+      width: 32px; height: 32px;
+      background: #e53935; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 15px; cursor: pointer;
+    }
+    .ac-h-user {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 11px;
+      border: 1px solid #ddd; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; color: #333;
+      cursor: pointer; background: white;
+    }
+    .ac-h-user:hover { background: #f5f5f5; }
+
+    /* AC body */
+    #ac-body { flex: 1; display: flex; overflow: hidden; }
+
+    /* Sidebar */
+    #ac-sidebar {
+      width: 186px; background: white;
+      border-right: 1px solid #eee;
+      display: flex; flex-direction: column;
+      overflow-y: auto; flex-shrink: 0;
+      font-size: 12.5px;
+    }
+    .sb-logo {
+      padding: 11px 14px;
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid #eee; flex-shrink: 0;
+    }
+    .sb-logo-icon {
+      width: 30px; height: 30px; background: #007B7F;
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 15px; flex-shrink: 0;
+    }
+    .sb-logo-name { font-size: 13px; font-weight: 700; color: #1a1a2e; }
+    .sb-logo-sub { font-size: 9px; color: #aaa; letter-spacing: 0.04em; }
+    .sb-section {
+      padding: 9px 14px 3px;
+      font-size: 10px; font-weight: 700; color: #bbb;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .sb-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 7px 14px;
+      color: #555; cursor: pointer; font-size: 12.5px;
+      position: relative; transition: background 0.1s;
+    }
+    .sb-item:hover { background: #f7f7f7; }
+    .sb-item.active {
+      color: #007B7F; background: #f0f9f9; font-weight: 600;
+    }
+    .sb-item.active::before {
+      content: ''; position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px; background: #007B7F; border-radius: 0 2px 2px 0;
+    }
+    .sb-icon { font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; }
+    .sb-badge {
+      margin-left: auto;
+      background: #e53935; color: white;
+      border-radius: 10px; font-size: 10px; font-weight: 700;
+      padding: 1px 6px; min-width: 18px; text-align: center;
+    }
+    .sb-footer {
+      margin-top: auto; padding: 10px 14px;
+      border-top: 1px solid #eee;
+    }
+    .sb-footer-logo { font-size: 10px; color: #bbb; font-weight: 700; }
+    .sb-footer-ver { font-size: 9.5px; color: #ccc; margin-top: 2px; }
+
+    /* ─── AC MAIN ─── */
+    #ac-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f5f6f8; }
+
+    /* Content wrapper (relative for modal) */
+    .ac-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+    /* ─── OPEN CHATS VIEW ─── */
+    .oc-header {
+      background: white; border-bottom: 1px solid #eee;
+      padding: 11px 16px;
+      display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    .oc-title { font-size: 18px; font-weight: 700; color: #1a1a2e; flex: 1; }
+    .btn-grab {
+      padding: 7px 14px; background: #1a1a2e; color: white;
+      border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-find {
+      padding: 7px 14px; background: white; color: #333;
+      border: 1.5px solid #ccc; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-new-chat {
+      padding: 7px 14px; background: #e53935; color: white;
+      border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-assign {
+      padding: 7px 16px; background: #1a1a2e; color: white;
+      border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .dept-tiles {
+      display: flex; gap: 10px; padding: 10px 16px;
+      background: white; border-bottom: 1px solid #eee; flex-shrink: 0; flex-wrap: wrap;
+    }
+    .dept-tile {
+      background: #e8f4f5; border-radius: 8px;
+      padding: 8px 14px; text-align: center; min-width: 80px;
+    }
+    .dt-name { font-size: 10.5px; font-weight: 600; color: #555; }
+    .dt-count { font-size: 22px; font-weight: 700; color: #1a1a2e; line-height: 1.2; }
+    .dt-sub { font-size: 10px; color: #888; }
+
+    /* Chat list */
+    .chat-list-area { flex: 1; overflow-y: auto; background: white; }
+    .search-row {
+      padding: 8px 12px; border-bottom: 1px solid #eee;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .search-field {
+      flex: 1; border: 1px solid #eee; background: #f7f7f7;
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; color: #888;
+    }
+    .filter-btn {
+      padding: 5px 12px; background: #1a1a2e; color: white;
+      border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .chat-card {
+      display: flex; align-items: center; gap: 11px;
+      padding: 11px 14px; border-bottom: 1px solid #f0f0f0;
+      cursor: pointer; transition: background 0.1s;
+    }
+    .chat-card:hover { background: #f7f7f7; }
+    .chat-card.selected { background: #e8f4f5; border-left: 3px solid #007B7F; padding-left: 11px; }
+    .cc-wa-icon {
+      width: 34px; height: 34px; background: #25D366;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 17px; flex-shrink: 0;
+    }
+    .cc-info { flex: 1; min-width: 0; }
+    .cc-name { font-size: 13px; font-weight: 600; color: #1a1a2e; }
+    .cc-preview { font-size: 11.5px; color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cc-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .cc-time { font-size: 11px; color: #bbb; }
+    .cc-badge {
+      background: #e53935; color: white;
+      border-radius: 10px; font-size: 10.5px; font-weight: 700;
+      padding: 1px 6px; min-width: 18px; text-align: center;
+    }
+    .cc-badge.green { background: #25D366; }
+    .no-chats {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 10px;
+      color: #ccc; font-size: 13px; background: #fafafa;
+      padding: 40px 20px;
+    }
+    .no-chats .nc-icon { font-size: 32px; opacity: 0.4; }
+
+    /* ─── MODAL ─── */
+    .modal-overlay {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,0.52);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 50;
+      animation: fadeOverlay 0.2s ease-out;
+    }
+    @keyframes fadeOverlay { from { opacity:0; } to { opacity:1; } }
+    .modal-box {
+      background: white; border-radius: 10px; padding: 22px 24px;
+      width: 500px; max-width: 92%;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+      animation: popIn 0.2s ease-out;
+    }
+    @keyframes popIn {
+      from { opacity:0; transform:scale(0.94); }
+      to   { opacity:1; transform:scale(1); }
+    }
+    .modal-title {
+      font-size: 14.5px; font-weight: 700; text-align: center;
+      color: #1a1a2e; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 18px;
+    }
+    .mf { margin-bottom: 12px; }
+    .mf-label { font-size: 11.5px; font-weight: 600; color: #555; margin-bottom: 4px; }
+    .mf-input {
+      width: 100%; border: 1px solid #ddd; border-radius: 6px;
+      padding: 8px 11px; font-size: 13px; color: #222; font-family: inherit;
+      background: white;
+    }
+    .mf-input.empty { color: #c0c0c0; }
+    .mf-select {
+      width: 100%; border: 1px solid #ddd; border-radius: 6px;
+      padding: 8px 11px; font-size: 13px; color: #222; font-family: inherit;
+      background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center;
+      appearance: none;
+    }
+    .mf-select.empty { color: #c0c0c0; }
+    .mf-preview {
+      width: 100%; border: 1px solid #ddd; border-radius: 6px;
+      padding: 10px 11px; font-size: 12px; color: #444; font-family: inherit;
+      background: #fafafa; line-height: 1.55; min-height: 110px;
+      white-space: pre-wrap; resize: none;
+    }
+    .modal-send {
+      width: 100%; padding: 11px; background: #1a73e8; color: white;
+      border: none; border-radius: 6px; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; margin-top: 14px; letter-spacing: 0.04em;
+    }
+    .modal-send:hover { background: #1557c0; }
+
+    /* ─── THREAD VIEW ─── */
+    .thread-view { flex: 1; display: flex; overflow: hidden; }
+    .tl-panel {
+      width: 230px; border-right: 1px solid #eee;
+      background: white; display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .tl-header {
+      padding: 10px 12px; border-bottom: 1px solid #eee;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .tl-title { font-size: 14px; font-weight: 700; color: #1a1a2e; flex: 1; }
+    .tm-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: white; }
+
+    /* Thread top bar */
+    .tm-topbar {
+      background: white; border-bottom: 1px solid #eee;
+      padding: 8px 14px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    .tm-avatar {
+      width: 30px; height: 30px; background: #25D366;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .tm-name { font-size: 13.5px; font-weight: 700; color: #1a1a2e; }
+    .tm-number { font-size: 11px; color: #888; }
+    .tm-actions { margin-left: auto; display: flex; gap: 5px; }
+    .tm-act {
+      width: 28px; height: 28px; border-radius: 6px; background: #f5f5f5;
+      color: #666; font-size: 14px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .tm-act.close { background: #ffebee; color: #e53935; }
+    .tm-act:hover { background: #ebebeb; }
+    .tm-act.close:hover { background: #ffd7d7; }
+
+    /* Thread tags */
+    .tm-tags {
+      padding: 7px 14px; border-bottom: 1px solid #eee;
+      display: flex; align-items: center; gap: 8px; background: white; flex-shrink: 0;
+    }
+    .tm-tags-label { font-size: 11px; font-weight: 600; color: #aaa; }
+    .chat-tag {
+      padding: 3px 10px; border: 1.5px solid #007B7F;
+      border-radius: 4px; font-size: 11px; font-weight: 600;
+      color: #007B7F; cursor: pointer; display: flex; align-items: center; gap: 4px;
+    }
+    .tag-edit { color: #ccc; font-size: 12px; cursor: pointer; }
+
+    /* Thread messages */
+    .tm-messages {
+      flex: 1; overflow-y: auto; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 6px; background: #f5f6f8;
+    }
+    .tm-messages::-webkit-scrollbar { width: 3px; }
+    .tm-messages::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+
+    /* System note (yellow) */
+    .system-note {
+      background: #FFE066; border-radius: 8px;
+      padding: 10px 13px; font-size: 11.5px; color: #333; line-height: 1.6;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      align-self: center; width: 100%; max-width: 90%;
+      animation: msgPop 0.25s ease-out;
+    }
+    .sn-header { font-size: 11px; font-weight: 700; color: #7a6000; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .sn-row { display: flex; gap: 8px; margin-bottom: 2px; }
+    .sn-key { font-weight: 600; color: #666; min-width: 150px; font-size: 11px; }
+    .sn-val { color: #222; font-size: 11px; }
+
+    /* Thread bubbles */
+    .tm-msg { display: flex; flex-direction: column; margin: 2px 0; animation: msgPop 0.22s ease-out; }
+    .tm-msg.out { align-items: flex-end; }
+    .tm-msg.in  { align-items: flex-start; }
+    .tm-bubble {
+      max-width: 72%; padding: 8px 12px 6px;
+      border-radius: 10px; font-size: 12.5px; line-height: 1.47; white-space: pre-wrap;
+    }
+    .tm-msg.out .tm-bubble { background: #DCF8C6; border-bottom-right-radius: 3px; color: #222; }
+    .tm-msg.in  .tm-bubble { background: white; border-bottom-left-radius: 3px; color: #222; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .tm-meta { font-size: 10px; color: #bbb; margin-top: 3px; display: flex; align-items: center; gap: 3px; }
+
+    /* Thread closed divider */
+    .tm-closed {
+      display: flex; align-items: center; gap: 10px; margin: 8px 0;
+    }
+    .tm-closed::before,.tm-closed::after { content:''; flex:1; height:1px; background:#ddd; }
+    .tm-closed .tmc-label { font-size: 11px; color: #bbb; white-space: nowrap; font-weight: 600; }
+
+    /* Thread input */
+    .tm-input-row {
+      padding: 8px 12px; border-top: 1px solid #eee; background: white;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .tm-input {
+      flex: 1; border: 1px solid #ddd; border-radius: 20px;
+      padding: 7px 13px; font-size: 12.5px; color: #bbb; font-family: inherit;
+    }
+    .tm-send {
+      width: 32px; height: 32px; background: #007B7F; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 14px; cursor: pointer; flex-shrink: 0;
+    }
+    .tm-zap {
+      width: 32px; height: 32px; background: #f0f0f0; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #888; font-size: 14px; cursor: pointer; flex-shrink: 0;
+    }
+    .tm-plus {
+      width: 32px; height: 32px; background: #f0f0f0; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #888; font-size: 18px; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Ref badge */
+    .ref-badge {
+      font-size: 11px; font-weight: 600; padding: 2px 9px;
+      background: #e8f4f5; border: 1px solid #007B7F; color: #007B7F;
+      border-radius: 4px;
+    }
+
+    /* Fade in panel */
+    .fade-in { animation: fadeIn 0.3s ease-out; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(3px);} to{opacity:1;transform:translateY(0);} }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ CONTROL BAR ═══════════════════ -->
+<div id="control-bar">
+  <div class="cb-logo">
+    <div class="cb-logo-badge">EPPF BIS</div>
+    <div class="cb-title">Death Claim — Live Demo</div>
+  </div>
+  <div class="cb-sep">|</div>
+  <div id="step-label">BIS Agent opens AgentChat</div>
+  <div id="step-controls">
+    <button class="ctrl-btn" id="prev-btn" disabled onclick="changeStep(-1)">◀ Prev</button>
+    <span id="step-counter">Step 1 of 12</span>
+    <button class="ctrl-btn" id="next-btn" onclick="changeStep(1)">Next ▶</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ MAIN CONTENT ═══════════════════ -->
+<div id="main-content">
+
+  <!-- LEFT: PHONE PANEL -->
+  <div class="panel-wrap" id="phone-panel">
+    <div class="panel-label">📱 Beneficiary — Steve Evans (WhatsApp)</div>
+    <div id="phone-frame">
+      <!-- WA Header -->
+      <div id="wa-header">
+        <div class="wa-back">‹</div>
+        <div class="wa-avatar">E</div>
+        <div class="wa-contact">
+          <div class="wa-name">EPPF Benefits Investigations</div>
+          <div class="wa-status">online</div>
+        </div>
+        <div class="wa-icons"><span>📹</span><span>📞</span><span>⋮</span></div>
+      </div>
+      <!-- Chat Area -->
+      <div id="chat-area">
+        <div id="phone-msg-wrap"></div>
+      </div>
+      <!-- Input -->
+      <div id="wa-input">
+        <div class="wa-ib-icon">😊</div>
+        <div class="wa-text-field">Type a message</div>
+        <div class="wa-ib-icon">📎</div>
+        <div class="wa-send">➤</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: BROWSER PANEL -->
+  <div class="panel-wrap" id="browser-panel">
+    <div class="panel-label">🖥️ BIS Agent — Steve (AgentChat)</div>
+    <div id="browser-frame">
+
+      <!-- Browser Chrome -->
+      <div id="browser-chrome">
+        <div id="tab-bar">
+          <div class="b-tab">
+            <div class="b-tab-fav">🎧</div>
+            <div class="b-tab-title">AgentChat — Channel Mobile</div>
+            <div class="b-tab-close">×</div>
+          </div>
+          <div class="b-newtab">+</div>
+        </div>
+        <div id="url-row">
+          <div class="b-navbtn dim">‹</div>
+          <div class="b-navbtn dim">›</div>
+          <div class="b-navbtn">↻</div>
+          <div id="url-bar">
+            <span class="url-lock">🔒</span>
+            <span id="url-text">channel.agentchat.co.za/chat/open</span>
+          </div>
+          <div class="b-ext">⋮</div>
+        </div>
+      </div>
+
+      <!-- AgentChat App -->
+      <div id="agentchat">
+        <!-- AC Header -->
+        <div id="ac-header">
+          <div class="ac-hlogo">
+            <div class="ac-hlogo-icon">🎧</div>
+            <div>
+              <div class="ac-hlogo-name">AgentChat</div>
+              <div class="ac-hlogo-sub">POWERED BY CHANNEL MOBILE</div>
+            </div>
+          </div>
+          <div class="ac-h-dot"></div>
+          <div class="ac-h-datetime">Wednesday, 25/03/2026 (08:30:00 - 17:00:00)</div>
+          <div class="ac-h-space"></div>
+          <div class="ac-h-bell">🔔</div>
+          <div class="ac-h-user">Steve &nbsp;▾</div>
+        </div>
+
+        <!-- AC Body -->
+        <div id="ac-body">
+          <!-- Sidebar -->
+          <div id="ac-sidebar">
+            <div class="sb-logo">
+              <div class="sb-logo-icon">🎧</div>
+              <div>
+                <div class="sb-logo-name">AgentChat</div>
+                <div class="sb-logo-sub">POWERED BY CHANNEL MOBILE</div>
+              </div>
+            </div>
+            <div class="sb-item" id="si-dashboard"><span class="sb-icon">📊</span>Dashboard</div>
+            <div class="sb-item" id="si-agents"><span class="sb-icon">👤</span>Agents</div>
+            <div class="sb-section">REPORTS</div>
+            <div class="sb-item" id="si-reports"><span class="sb-icon">📈</span>Reports</div>
+            <div class="sb-section">CHATS</div>
+            <div class="sb-item" id="si-search"><span class="sb-icon">🔍</span>Advanced Search</div>
+            <div class="sb-item" id="si-unassigned"><span class="sb-icon">🔗</span>Unassigned <span class="sb-badge" id="sb-unassigned-badge" style="display:none">1</span></div>
+            <div class="sb-item" id="si-open"><span class="sb-icon">💬</span>Open Chats</div>
+            <div class="sb-item" id="si-closed"><span class="sb-icon">✅</span>Closed Chats</div>
+            <div class="sb-item" id="si-blacklist"><span class="sb-icon">🚫</span>Blacklist</div>
+            <div class="sb-section">SETTINGS</div>
+            <div class="sb-item" id="si-config"><span class="sb-icon">⚙️</span>Chat Configuration</div>
+            <div class="sb-item" id="si-canned"><span class="sb-icon">💬</span>Canned Responses</div>
+            <div class="sb-item" id="si-tags"><span class="sb-icon">🏷️</span>Tags &amp; Groups</div>
+            <div class="sb-section">SUPPORT</div>
+            <div class="sb-item" id="si-contact"><span class="sb-icon">❓</span>Contact Us</div>
+            <div class="sb-footer">
+              <div class="sb-footer-logo">CHANNEL mobile</div>
+              <div class="sb-footer-ver">Version: 3.1.0</div>
+            </div>
+          </div>
+
+          <!-- AC Main -->
+          <div id="ac-main">
+            <div class="ac-content" id="ac-content">
+              <!-- Dynamically rendered per step -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- #main-content -->
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CONTENT CONSTANTS
+// ═══════════════════════════════════════════════════
+
+const BIM_TEXT = `Hi Steve Evans,
+On behalf of the Eskom Pension and Provident Fund we send our deepest condolences to you and your family on your recent loss.
+Further to the email communication you should have received, your case has been assigned to Steve from the EPPF Benefits Investigations team.
+We would like to assist you through WhatsApp. To proceed, we will need some documentation from you in order to process your claim.
+Please reply using the buttons below to confirm you are happy to continue via this channel.
+Your information is protected via POPIA.`;
+
+const BIM_FOOTER = `EPPF Benefits Investigation Team`;
+
+const ACK_TEXT = `Thank you for responding. Your query has been received by the EPPF Benefits Investigation Team. A BIS agent will be in contact with you shortly via this channel.
+
+Ref: BIS-2026-00847`;
+
+const AGENT_DOCS_TEXT = `Hi Steve, sorry to hear about your loss. I've been assigned to help you process your claim and need you to send me the following documents:
+
+• Signed EPPF Claim Form
+• Proof of bank details
+• Proof of Identification`;
+
+const QR_REMINDER_TEXT = `No problem. Just hit the Quick Reply Button if you need to reach me again.`;
+
+const CHAT_CLOSED_TEXT = `Thanks, this chat has now been closed.`;
+
+const MODAL_PREVIEW = `Hi {{1}},
+On behalf of the Eskom Pension and Provident Fund we send our deepest condolences to you and your family on your recent loss.
+Further to the email communication you should have received, your case has been assigned to {{2}} from the EPPF Benefits Investigations team.
+We would like to assist you through WhatsApp. To proceed, we will need some documentation from you in order to process your claim.
+Please reply using the buttons below to confirm you are happy to continue via this channel.
+Your information is protected via POPIA.
+
+[Quick Reply]  "Yes, continue"
+[Call To Action]  "Phone Call Centre"`;
+
+// ═══════════════════════════════════════════════════
+//  STEP DEFINITIONS
+// ═══════════════════════════════════════════════════
+
+const STEPS = [
+  {
+    label: 'BIS Agent opens AgentChat',
+    sidebar: 'open',
+    url: 'channel.agentchat.co.za/chat/open',
+    phone: 'blank',
+    ac: 'open-chats-empty'
+  },
+  {
+    label: 'Agent clicks "New Chat"',
+    sidebar: 'open',
+    url: 'channel.agentchat.co.za/chat/open',
+    phone: 'blank',
+    ac: 'modal-empty'
+  },
+  {
+    label: 'Agent fills in the form',
+    sidebar: 'open',
+    url: 'channel.agentchat.co.za/chat/open',
+    phone: 'blank',
+    ac: 'modal-filled'
+  },
+  {
+    label: 'BIM sent — beneficiary receives WhatsApp message',
+    sidebar: 'unassigned',
+    url: 'channel.agentchat.co.za/chat/unassigned',
+    phone: 'bim-with-buttons',
+    ac: 'unassigned-1'
+  },
+  {
+    label: 'Beneficiary reads message',
+    sidebar: 'unassigned',
+    url: 'channel.agentchat.co.za/chat/unassigned',
+    phone: 'bim-with-buttons',
+    ac: 'unassigned-selected'
+  },
+  {
+    label: 'Beneficiary taps "Yes, continue"',
+    sidebar: 'unassigned',
+    url: 'channel.agentchat.co.za/chat/unassigned',
+    phone: 'yes-continue',
+    ac: 'unassigned-routed'
+  },
+  {
+    label: 'System auto-acknowledges — Agent grabs chat',
+    sidebar: 'open',
+    url: 'channel.agentchat.co.za/chat/open',
+    phone: 'ack',
+    ac: 'thread-sysnote'
+  },
+  {
+    label: 'Agent messages beneficiary about required documents',
+    sidebar: 'open',
+    url: 'channel.agentchat.co.za/chat/open',
+    phone: 'agent-docs',
+    ac: 'thread-agent-docs'
+  },
+  {
+    label: 'Beneficiary replies',
+    sidebar: 'open',
+    url: 'channel.agentchat.co.za/chat/open',
+    phone: 'beneficiary-thanks',
+    ac: 'thread-beneficiary-thanks'
+  },
+  {
+    label: 'Agent responds',
+    sidebar: 'open',
+    url: 'channel.agentchat.co.za/chat/open',
+    phone: 'qr-reminder',
+    ac: 'thread-qr-reminder'
+  },
+  {
+    label: 'Beneficiary: "Ok I will do so"',
+    sidebar: 'open',
+    url: 'channel.agentchat.co.za/chat/open',
+    phone: 'ok-will-do',
+    ac: 'thread-ok-will-do'
+  },
+  {
+    label: 'Agent closes the chat',
+    sidebar: 'closed',
+    url: 'channel.agentchat.co.za/chat/closed',
+    phone: 'chat-closed',
+    ac: 'thread-closed'
+  }
+];
+
+let currentStep = 0;
+const TOTAL = STEPS.length;
+
+// ═══════════════════════════════════════════════════
+//  SIDEBAR MANAGEMENT
+// ═══════════════════════════════════════════════════
+
+function setSidebar(active, showUnassignedBadge) {
+  const items = ['dashboard','agents','reports','search','unassigned','open','closed','blacklist','config','canned','tags','contact'];
+  items.forEach(id => {
+    const el = document.getElementById('si-' + id);
+    if (el) el.classList.toggle('active', id === active);
+  });
+  const badge = document.getElementById('sb-unassigned-badge');
+  if (badge) badge.style.display = showUnassignedBadge ? 'inline-block' : 'none';
+}
+
+// ═══════════════════════════════════════════════════
+//  PHONE RENDERING
+// ═══════════════════════════════════════════════════
+
+function renderPhone(state) {
+  const wrap = document.getElementById('phone-msg-wrap');
+  const dateChip = `<div class="date-chip">Wednesday, 25 March 2026</div>`;
+
+  if (state === 'blank') {
+    wrap.innerHTML = `
+      <div class="phone-blank">
+        <div class="pb-icon">💬</div>
+        <div>Waiting for message…</div>
+      </div>`;
+    return;
+  }
+
+  let msgs = '';
+
+  const bimMsg = `
+    <div class="msg-row bot">
+      <div class="bubble">
+        <div class="msg-text">${escHtml(BIM_TEXT)}</div>
+        <div class="msg-footer" style="margin-top:4px;font-style:italic;font-size:11.5px;color:#888;">${escHtml(BIM_FOOTER)}</div>
+        ${state === 'bim-with-buttons' ? `
+        <div class="msg-buttons">
+          <div class="qr-btn" id="qr-yes-btn" onclick="tapQR(this)">↩ Yes, continue</div>
+          <div class="cta-btn">📞 Phone Call Centre</div>
+        </div>` : ''}
+        <div class="msg-meta"><span class="msg-time">14:32</span><span class="msg-ticks">✓✓</span></div>
+      </div>
+    </div>`;
+
+  const yesMsg = `
+    <div class="msg-row user">
+      <div class="bubble">
+        <div class="msg-text">Yes, continue</div>
+        <div class="msg-meta"><span class="msg-time">14:33</span><span class="msg-ticks">✓✓</span></div>
+      </div>
+    </div>`;
+
+  const ackMsg = `
+    <div class="msg-row bot">
+      <div class="bubble">
+        <div class="msg-text">${escHtml(ACK_TEXT)}</div>
+        <div class="msg-meta"><span class="msg-time">14:34</span><span class="msg-ticks">✓✓</span></div>
+      </div>
+    </div>`;
+
+  const agentDocsMsg = `
+    <div class="msg-row bot">
+      <div class="bubble">
+        <div class="msg-text">${escHtml(AGENT_DOCS_TEXT)}</div>
+        <div class="msg-meta"><span class="msg-time">14:35</span><span class="msg-ticks">✓✓</span></div>
+      </div>
+    </div>`;
+
+  const thanksMsg = `
+    <div class="msg-row user">
+      <div class="bubble">
+        <div class="msg-text">Thanks. I will get those documents then send to you.</div>
+        <div class="msg-meta"><span class="msg-time">14:36</span><span class="msg-ticks">✓✓</span></div>
+      </div>
+    </div>`;
+
+  const qrReminderMsg = `
+    <div class="msg-row bot">
+      <div class="bubble">
+        <div class="msg-text">${escHtml(QR_REMINDER_TEXT)}</div>
+        <div class="msg-meta"><span class="msg-time">14:37</span><span class="msg-ticks">✓✓</span></div>
+      </div>
+    </div>`;
+
+  const okWillMsg = `
+    <div class="msg-row user">
+      <div class="bubble">
+        <div class="msg-text">Ok I will do so</div>
+        <div class="msg-meta"><span class="msg-time">14:38</span><span class="msg-ticks">✓✓</span></div>
+      </div>
+    </div>`;
+
+  const closedMsg = `
+    <div class="msg-row bot">
+      <div class="bubble">
+        <div class="msg-text">${escHtml(CHAT_CLOSED_TEXT)}</div>
+        <div class="msg-meta"><span class="msg-time">14:39</span><span class="msg-ticks">✓✓</span></div>
+      </div>
+    </div>`;
+
+  const closedBanner = `<div class="phone-closed-note">🔒 This chat has been closed</div>`;
+
+  switch(state) {
+    case 'bim-with-buttons':
+      msgs = dateChip + bimMsg; break;
+    case 'yes-continue':
+      msgs = dateChip + bimMsg + yesMsg; break;
+    case 'ack':
+      msgs = dateChip + bimMsg + yesMsg + ackMsg; break;
+    case 'agent-docs':
+      msgs = dateChip + bimMsg + yesMsg + ackMsg + agentDocsMsg; break;
+    case 'beneficiary-thanks':
+      msgs = dateChip + bimMsg + yesMsg + ackMsg + agentDocsMsg + thanksMsg; break;
+    case 'qr-reminder':
+      msgs = dateChip + bimMsg + yesMsg + ackMsg + agentDocsMsg + thanksMsg + qrReminderMsg; break;
+    case 'ok-will-do':
+      msgs = dateChip + bimMsg + yesMsg + ackMsg + agentDocsMsg + thanksMsg + qrReminderMsg + okWillMsg; break;
+    case 'chat-closed':
+      msgs = dateChip + bimMsg + yesMsg + ackMsg + agentDocsMsg + thanksMsg + qrReminderMsg + okWillMsg + closedMsg + closedBanner; break;
+    default:
+      msgs = dateChip + bimMsg;
+  }
+
+  wrap.innerHTML = msgs;
+  const ca = document.getElementById('chat-area');
+  ca.scrollTop = ca.scrollHeight;
+}
+
+function tapQR(btn) {
+  btn.classList.add('tapped');
+  btn.textContent = '✓ Yes, continue';
+  setTimeout(() => { changeStep(1); }, 420);
+}
+
+// ═══════════════════════════════════════════════════
+//  AGENTCHAT RENDERING
+// ═══════════════════════════════════════════════════
+
+function renderAC(view) {
+  const content = document.getElementById('ac-content');
+
+  // ── Open Chats (empty) ──
+  if (view === 'open-chats-empty') {
+    content.innerHTML = `
+      <div class="ac-content fade-in" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+        <div class="oc-header">
+          <span class="oc-title">Chats</span>
+          <button class="btn-grab">Grab Chat</button>
+          <button class="btn-find">Find Chat</button>
+          <button class="btn-new-chat" onclick="changeStep(1)">+ New Chat</button>
+        </div>
+        <div class="dept-tiles">
+          <div class="dept-tile"><div class="dt-name">Accounts</div><div class="dt-count">0</div><div class="dt-sub">chats waiting</div></div>
+          <div class="dept-tile"><div class="dt-name">Sales</div><div class="dt-count">0</div><div class="dt-sub">chats waiting</div></div>
+          <div class="dept-tile"><div class="dt-name">Support</div><div class="dt-count">0</div><div class="dt-sub">chats waiting</div></div>
+        </div>
+        <div class="chat-list-area">
+          <div class="no-chats">
+            <div class="nc-icon">💬</div>
+            <div>No open chats</div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // ── Modal (empty) ──
+  if (view === 'modal-empty') {
+    content.innerHTML = openChatsHTML() + modalHTML(false);
+    return;
+  }
+
+  // ── Modal (filled) ──
+  if (view === 'modal-filled') {
+    content.innerHTML = openChatsHTML() + modalHTML(true);
+    return;
+  }
+
+  // ── Unassigned (1 waiting, no selection) ──
+  if (view === 'unassigned-1') {
+    content.innerHTML = `
+      <div class="ac-content fade-in" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+        <div class="oc-header">
+          <span class="oc-title">Unassigned</span>
+          <button class="btn-assign">Assign Chat</button>
+        </div>
+        <div class="dept-tiles">
+          <div class="dept-tile"><div class="dt-name">Accounts</div><div class="dt-count">0</div><div class="dt-sub">chats waiting</div></div>
+          <div class="dept-tile"><div class="dt-name">Sales</div><div class="dt-count">0</div><div class="dt-sub">chats waiting</div></div>
+          <div class="dept-tile" style="background:#d0f0f0;"><div class="dt-name">Support</div><div class="dt-count" style="color:#007B7F;">1</div><div class="dt-sub">chats waiting</div></div>
+        </div>
+        <div class="chat-list-area">
+          <div class="search-row">
+            <input class="search-field" placeholder="Search Selected Chats…" readonly>
+            <button class="filter-btn">⧩ Filter</button>
+          </div>
+          <div class="chat-card">
+            <div class="cc-wa-icon">💬</div>
+            <div class="cc-info">
+              <div class="cc-name">Steve Evans</div>
+              <div class="cc-preview">Hi Steve Evans, On behalf of the Eskom…</div>
+            </div>
+            <div class="cc-meta">
+              <div class="cc-time">25/3/26, 14:32</div>
+              <div class="cc-badge">1</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // ── Unassigned (selected — show BIM thread preview) ──
+  if (view === 'unassigned-selected') {
+    content.innerHTML = `
+      <div style="flex:1;display:flex;overflow:hidden;" class="fade-in">
+        <div style="width:220px;border-right:1px solid #eee;background:white;display:flex;flex-direction:column;flex-shrink:0;">
+          <div style="padding:10px 12px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;font-weight:700;color:#1a1a2e;flex:1;">Unassigned</span>
+            <span style="background:#e53935;color:white;border-radius:10px;font-size:10px;font-weight:700;padding:1px 6px;">1</span>
+          </div>
+          <div class="search-row">
+            <input class="search-field" placeholder="Search…" readonly>
+          </div>
+          <div class="chat-card selected">
+            <div class="cc-wa-icon">💬</div>
+            <div class="cc-info">
+              <div class="cc-name">Steve Evans</div>
+              <div class="cc-preview">Hi Steve Evans, On behalf of…</div>
+            </div>
+            <div class="cc-meta">
+              <div class="cc-time">14:32</div>
+              <div class="cc-badge">1</div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;background:white;">
+          <div style="padding:10px 14px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:10px;background:white;flex-shrink:0;">
+            <div style="font-size:18px;font-weight:700;color:#1a1a2e;flex:1;">Steve Evans</div>
+            <div style="font-size:12px;color:#888;">27737866366</div>
+            <button class="btn-assign" onclick="changeStep(1)">Assign Chat</button>
+          </div>
+          <div style="flex:1;overflow-y:auto;padding:12px 16px;background:#f5f6f8;display:flex;flex-direction:column;gap:8px;">
+            <div class="tm-msg out">
+              <div class="tm-bubble" style="max-width:80%;">${escHtml(BIM_TEXT)}<br><br><em style="font-size:11px;color:#888;">${BIM_FOOTER}</em></div>
+              <div class="tm-meta">Outbound · 14:32 ✓✓</div>
+            </div>
+          </div>
+          <div class="tm-input-row">
+            <div class="tm-zap">⚡</div>
+            <input class="tm-input" placeholder="Type a message or choose a canned response to get started!" readonly>
+            <div class="tm-plus">+</div>
+            <div class="tm-send">➤</div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // ── Unassigned (routed — routing indicator) ──
+  if (view === 'unassigned-routed') {
+    content.innerHTML = `
+      <div style="flex:1;display:flex;overflow:hidden;" class="fade-in">
+        <div style="width:220px;border-right:1px solid #eee;background:white;display:flex;flex-direction:column;flex-shrink:0;">
+          <div style="padding:10px 12px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;font-weight:700;color:#1a1a2e;flex:1;">Unassigned</span>
+            <span style="background:#e53935;color:white;border-radius:10px;font-size:10px;font-weight:700;padding:1px 6px;">1</span>
+          </div>
+          <div class="chat-card selected">
+            <div class="cc-wa-icon">💬</div>
+            <div class="cc-info">
+              <div class="cc-name">Steve Evans</div>
+              <div class="cc-preview">Yes, continue</div>
+            </div>
+            <div class="cc-meta">
+              <div class="cc-time">14:33</div>
+              <div class="cc-badge">1</div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;background:white;">
+          <div style="padding:10px 14px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:10px;background:white;flex-shrink:0;">
+            <div style="font-size:16px;font-weight:700;color:#1a1a2e;flex:1;">Steve Evans</div>
+            <button class="btn-assign">Assign Chat</button>
+          </div>
+          <div style="flex:1;overflow-y:auto;padding:12px 16px;background:#f5f6f8;display:flex;flex-direction:column;gap:8px;">
+            <div class="tm-msg out">
+              <div class="tm-bubble" style="max-width:80%;">${escHtml(BIM_TEXT)}</div>
+              <div class="tm-meta">Outbound · 14:32 ✓✓</div>
+            </div>
+            <div class="tm-msg in">
+              <div class="tm-bubble">Yes, continue</div>
+              <div class="tm-meta">Inbound · 14:33</div>
+            </div>
+            <div style="text-align:center;margin:6px 0;">
+              <div style="display:inline-block;background:#e8f4f5;border:1px solid #007B7F;color:#007B7F;font-size:11px;font-weight:600;padding:3px 12px;border-radius:12px;">🔄 Routing to BIS Department…</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // ── Thread views (steps 7–12) ──
+  const threadViews = ['thread-sysnote','thread-agent-docs','thread-beneficiary-thanks','thread-qr-reminder','thread-ok-will-do','thread-closed'];
+  if (threadViews.includes(view)) {
+    renderThreadView(view, content);
+  }
+}
+
+function openChatsHTML() {
+  return `
+    <div class="ac-content" style="flex:1;display:flex;flex-direction:column;overflow:hidden;filter:brightness(0.92);">
+      <div class="oc-header">
+        <span class="oc-title">Chats</span>
+        <button class="btn-grab">Grab Chat</button>
+        <button class="btn-find">Find Chat</button>
+        <button class="btn-new-chat">+ New Chat</button>
+      </div>
+      <div class="dept-tiles">
+        <div class="dept-tile"><div class="dt-name">Accounts</div><div class="dt-count">0</div><div class="dt-sub">chats waiting</div></div>
+        <div class="dept-tile"><div class="dt-name">Sales</div><div class="dt-count">0</div><div class="dt-sub">chats waiting</div></div>
+        <div class="dept-tile"><div class="dt-name">Support</div><div class="dt-count">0</div><div class="dt-sub">chats waiting</div></div>
+      </div>
+      <div class="chat-list-area">
+        <div class="no-chats"><div class="nc-icon">💬</div><div>No open chats</div></div>
+      </div>
+    </div>`;
+}
+
+function modalHTML(filled) {
+  const nameVal   = filled ? 'Steve Evans'                          : '';
+  const phoneVal  = filled ? '27737866366'                          : '';
+  const templVal  = filled ? 'eppf_bis_deathclaim_initialcontact'   : '';
+  const agentVal  = filled ? 'Steve'                                : '';
+  const previewVal= filled ? MODAL_PREVIEW                          : '';
+  return `
+    <div class="modal-overlay fade-in">
+      <div class="modal-box">
+        <div class="modal-title">Initiate a Chat</div>
+        <div class="mf">
+          <div class="mf-label">Name</div>
+          <input class="mf-input ${filled?'':'empty'}" value="${escHtml(nameVal)}" placeholder="Enter beneficiary name" readonly>
+        </div>
+        <div class="mf">
+          <div class="mf-label">Phone Number</div>
+          <input class="mf-input ${filled?'':'empty'}" value="${escHtml(phoneVal)}" placeholder="Enter phone number" readonly>
+        </div>
+        <div class="mf">
+          <div class="mf-label">Broadcast Template</div>
+          <select class="mf-select ${filled?'':'empty'}" disabled>
+            ${filled ? `<option selected>${escHtml(templVal)}</option>` : `<option value="">Select template…</option>`}
+          </select>
+        </div>
+        ${filled ? `
+        <div class="mf">
+          <div class="mf-label">Message Preview</div>
+          <textarea class="mf-preview" readonly>${escHtml(previewVal)}</textarea>
+        </div>` : ''}
+        <button class="modal-send" onclick="changeStep(1)">${filled ? 'SEND MESSAGE' : 'SEND MESSAGE'}</button>
+      </div>
+    </div>`;
+}
+
+function renderThreadView(view, content) {
+  const sysNote = `
+    <div class="system-note">
+      <div class="sn-header">System Note</div>
+      <div class="sn-row"><span class="sn-key">BENEFICIARY NAME:</span><span class="sn-val">Steve Evans</span></div>
+      <div class="sn-row"><span class="sn-key">BENEFICIARY NUMBER:</span><span class="sn-val">27737866366</span></div>
+      <div class="sn-row"><span class="sn-key">TEMPLATE:</span><span class="sn-val">eppf_bis_deathclaim_initialcontact</span></div>
+      <div class="sn-row"><span class="sn-key">INITIATED BY (AGENT):</span><span class="sn-val">Steve</span></div>
+    </div>`;
+
+  const ackBubble = `
+    <div class="tm-msg out">
+      <div class="tm-bubble">${escHtml(ACK_TEXT)}</div>
+      <div class="tm-meta">Automated · 14:34 ✓✓</div>
+    </div>`;
+
+  const agentDocsBubble = `
+    <div class="tm-msg out">
+      <div class="tm-bubble">${escHtml(AGENT_DOCS_TEXT)}</div>
+      <div class="tm-meta">Steve · 14:35 ✓✓</div>
+    </div>`;
+
+  const thanksBubble = `
+    <div class="tm-msg in">
+      <div class="tm-bubble">Thanks. I will get those documents then send to you.</div>
+      <div class="tm-meta">Steve Evans · 14:36</div>
+    </div>`;
+
+  const qrReminderBubble = `
+    <div class="tm-msg out">
+      <div class="tm-bubble">${escHtml(QR_REMINDER_TEXT)}</div>
+      <div class="tm-meta">Steve · 14:37 ✓✓</div>
+    </div>`;
+
+  const okWillBubble = `
+    <div class="tm-msg in">
+      <div class="tm-bubble">Ok I will do so</div>
+      <div class="tm-meta">Steve Evans · 14:38</div>
+    </div>`;
+
+  const closedBubble = `
+    <div class="tm-msg out">
+      <div class="tm-bubble">${escHtml(CHAT_CLOSED_TEXT)}</div>
+      <div class="tm-meta">Steve · 14:39 ✓✓</div>
+    </div>`;
+
+  const closedDivider = `
+    <div class="tm-closed">
+      <div class="tmc-label">CHAT CLOSED · 25/03/2026 14:39</div>
+    </div>`;
+
+  // build message stack per view
+  let msgs = '';
+  switch(view) {
+    case 'thread-sysnote':
+      msgs = sysNote + ackBubble;
+      break;
+    case 'thread-agent-docs':
+      msgs = sysNote + ackBubble + agentDocsBubble;
+      break;
+    case 'thread-beneficiary-thanks':
+      msgs = sysNote + ackBubble + agentDocsBubble + thanksBubble;
+      break;
+    case 'thread-qr-reminder':
+      msgs = sysNote + ackBubble + agentDocsBubble + thanksBubble + qrReminderBubble;
+      break;
+    case 'thread-ok-will-do':
+      msgs = sysNote + ackBubble + agentDocsBubble + thanksBubble + qrReminderBubble + okWillBubble;
+      break;
+    case 'thread-closed':
+      msgs = sysNote + ackBubble + agentDocsBubble + thanksBubble + qrReminderBubble + okWillBubble + closedBubble + closedDivider;
+      break;
+  }
+
+  const isClosed = view === 'thread-closed';
+
+  content.innerHTML = `
+    <div class="thread-view fade-in">
+      <div class="tl-panel">
+        <div class="tl-header">
+          <span class="tl-title">Open Chats</span>
+          ${!isClosed ? '<button class="btn-grab" style="font-size:11px;padding:5px 10px;">Grab Chat</button>' : ''}
+        </div>
+        <div class="chat-card selected">
+          <div class="cc-wa-icon">💬</div>
+          <div class="cc-info">
+            <div class="cc-name">Steve Evans</div>
+            <div class="cc-preview">${isClosed ? 'Chat closed' : 'You are now chatting with Steve.'}</div>
+          </div>
+          <div class="cc-meta">
+            <div class="cc-time">14:3${view === 'thread-sysnote' ? '4' : view === 'thread-agent-docs' ? '5' : view === 'thread-beneficiary-thanks' ? '6' : view === 'thread-qr-reminder' ? '7' : view === 'thread-ok-will-do' ? '8' : '9'}</div>
+          </div>
+        </div>
+      </div>
+      <div class="tm-main">
+        <div class="tm-topbar">
+          <div class="tm-avatar">S</div>
+          <div>
+            <div class="tm-name">Steve Evans</div>
+            <div class="tm-number">27737866366</div>
+          </div>
+          <div class="tm-actions">
+            <span class="ref-badge">BIS-2026-00847</span>
+            <div class="tm-act">⬇</div>
+            <div class="tm-act">🚫</div>
+            <div class="tm-act close">✕</div>
+          </div>
+        </div>
+        <div class="tm-tags">
+          <span class="tm-tags-label">CHAT TAGS</span>
+          <span class="tag-edit">✏️</span>
+          <span class="chat-tag">BIS-DEATH-CLAIM</span>
+          <span class="chat-tag" style="border-color:#e53935;color:#e53935;">POPIA</span>
+        </div>
+        <div class="tm-messages" id="tm-messages-area">
+          <div class="date-chip" style="align-self:center;">Wednesday, 25 March 2026</div>
+          ${msgs}
+        </div>
+        ${isClosed ? '' : `
+        <div class="tm-input-row">
+          <div class="tm-zap">⚡</div>
+          <input class="tm-input" placeholder="Type a message or choose a canned response to get started!" readonly>
+          <div class="tm-plus">+</div>
+          <div class="tm-send">➤</div>
+        </div>`}
+      </div>
+    </div>`;
+
+  // scroll thread messages to bottom
+  setTimeout(() => {
+    const area = document.getElementById('tm-messages-area');
+    if (area) area.scrollTop = area.scrollHeight;
+  }, 50);
+}
+
+// ═══════════════════════════════════════════════════
+//  STEP RENDER CONTROLLER
+// ═══════════════════════════════════════════════════
+
+function renderStep(n) {
+  const step = STEPS[n];
+  if (!step) return;
+
+  // Control bar
+  document.getElementById('step-label').textContent = `Step ${n+1}: ${step.label}`;
+  document.getElementById('step-counter').textContent = `Step ${n+1} of ${TOTAL}`;
+  document.getElementById('prev-btn').disabled = (n === 0);
+  document.getElementById('next-btn').disabled = (n === TOTAL - 1);
+
+  // URL
+  document.getElementById('url-text').textContent = step.url;
+
+  // Sidebar
+  const showBadge = ['unassigned-1','unassigned-selected','unassigned-routed'].includes(step.ac);
+  setSidebar(step.sidebar, showBadge);
+
+  // Phone
+  renderPhone(step.phone);
+
+  // AgentChat
+  renderAC(step.ac);
+}
+
+function changeStep(delta) {
+  const next = currentStep + delta;
+  if (next < 0 || next >= TOTAL) return;
+  currentStep = next;
+  renderStep(currentStep);
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeStep(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   changeStep(-1);
+});
+
+// Utility
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── INIT ───
+renderStep(0);
+</script>
+</body>
+</html>

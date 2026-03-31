@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EPPF Counselling Session Booking — WhatsApp Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: #0d0d0d;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 28px 16px;
+      gap: 24px;
+    }
+
+    /* ─── PHONE FRAME ─── */
+    #phone-frame {
+      width: 375px;
+      height: 760px;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 28px 90px rgba(0,0,0,0.8);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    /* ─── HEADER ─── */
+    #wa-header {
+      background: #075E54;
+      color: white;
+      padding: 8px 12px 8px 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 58px;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      flex-shrink: 0;
+    }
+    #wa-header .back-arrow { font-size: 22px; opacity: 0.9; padding: 4px; }
+    #wa-header .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #128C7E; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; color: white; flex-shrink: 0;
+    }
+    #wa-header .contact-info { flex: 1; }
+    #wa-header .contact-info .name { font-size: 16px; font-weight: 600; line-height: 1.2; }
+    #wa-header .contact-info .status { font-size: 12px; opacity: 0.85; }
+    #wa-header .header-icons { display: flex; gap: 18px; opacity: 0.9; font-size: 18px; }
+
+    /* ─── CHAT AREA ─── */
+    #chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background-color: #E5DDD5;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M30 0C13.4 0 0 13.4 0 30s13.4 30 30 30 30-13.4 30-30S46.6 0 30 0zm0 54C16.7 54 6 43.3 6 30S16.7 6 30 6s24 10.7 24 24-10.7 24-24 24z' fill='%23ccc2b4' fill-opacity='0.12'/%3E%3C/svg%3E");
+    }
+    #chat-area::-webkit-scrollbar { width: 3px; }
+    #chat-area::-webkit-scrollbar-thumb { background: #bbb; border-radius: 2px; }
+
+    /* ─── DATE CHIP ─── */
+    .date-chip {
+      text-align: center; margin: 8px auto;
+      background: rgba(225,245,254,0.85); color: #555;
+      font-size: 12px; padding: 3px 10px; border-radius: 8px;
+      width: fit-content; box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+    }
+
+    /* ─── ENCRYPTION NOTICE ─── */
+    .enc-notice {
+      text-align: center; margin: 4px 12px 8px;
+      background: rgba(255,249,196,0.92); color: #666;
+      font-size: 11.5px; padding: 6px 10px; border-radius: 8px; line-height: 1.5;
+    }
+
+    /* ─── MESSAGE ROWS ─── */
+    .msg-row { display: flex; flex-direction: column; margin: 1px 0; }
+    .msg-row.bot { align-items: flex-start; }
+    .msg-row.user { align-items: flex-end; }
+
+    .bubble {
+      max-width: 85%;
+      padding: 7px 9px 5px 9px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      position: relative;
+      word-break: break-word;
+    }
+    .bot .bubble { background: #fff; border-top-left-radius: 0; color: #111; box-shadow: 0 1px 1px rgba(0,0,0,0.12); }
+    .user .bubble { background: #DCF8C6; border-top-right-radius: 0; color: #111; box-shadow: 0 1px 1px rgba(0,0,0,0.12); }
+
+    .bubble .content { white-space: pre-wrap; }
+    .bubble .content strong { font-weight: 600; }
+    .bubble .content em { font-style: italic; }
+    .bubble .meta { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin-top: 3px; }
+    .bubble .timestamp { font-size: 11px; color: rgba(0,0,0,0.4); white-space: nowrap; }
+    .bubble .ticks { font-size: 13px; color: #53bdeb; line-height: 1; }
+
+    /* ─── LIST MESSAGE BUTTON ─── */
+    .list-btn {
+      display: flex; align-items: center; justify-content: center;
+      gap: 6px; margin-top: 7px;
+      border-top: 1px solid rgba(0,0,0,0.1);
+      padding-top: 7px;
+      color: #0084C8;
+      font-size: 14px; font-weight: 500;
+      cursor: pointer; user-select: none;
+    }
+    .list-btn:hover { opacity: 0.7; }
+
+    /* ─── TYPING INDICATOR ─── */
+    .typing-row { align-items: flex-start; display: flex; flex-direction: column; margin: 2px 0; }
+    .typing-indicator {
+      display: flex; align-items: center; gap: 4px;
+      padding: 9px 13px; background: #fff;
+      border-radius: 8px; border-top-left-radius: 0;
+      width: fit-content; box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    }
+    .typing-indicator span {
+      width: 7px; height: 7px; background: #90A4AE;
+      border-radius: 50%; display: inline-block;
+      animation: typing-bounce 1.3s infinite ease-in-out;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes typing-bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.6; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* ─── INPUT BAR ─── */
+    #input-bar {
+      background: #F0F0F0; padding: 7px 8px;
+      display: flex; align-items: flex-end; gap: 7px;
+      border-top: 1px solid #ddd; flex-shrink: 0;
+    }
+    #input-bar .icon-btn { font-size: 22px; color: #666; flex-shrink: 0; width: 30px; text-align: center; cursor: default; }
+    #text-input {
+      flex: 1; background: #fff; border: none; border-radius: 20px;
+      padding: 8px 14px; font-size: 15px; outline: none;
+      font-family: inherit; resize: none; max-height: 100px; overflow-y: auto; line-height: 1.4;
+    }
+    #text-input:disabled { opacity: 0.5; cursor: not-allowed; }
+    #send-btn {
+      width: 40px; height: 40px; background: #128C7E;
+      border: none; border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background 0.2s;
+    }
+    #send-btn:hover:not(:disabled) { background: #075E54; }
+    #send-btn:disabled { background: #aaa; cursor: not-allowed; }
+    #send-btn svg { fill: white; width: 20px; height: 20px; }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      60% { transform: translateX(5px); }
+    }
+
+    /* ─── LIST PICKER OVERLAY ─── */
+    #list-picker-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; align-items: flex-end; justify-content: center; }
+    #list-picker-overlay.open { display: flex; }
+    #list-picker { background: #fff; width: 375px; max-height: 72vh; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; animation: slide-up 0.22s ease-out; overflow: hidden; }
+    @keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    #list-picker-header { padding: 14px 18px 10px; border-bottom: 1px solid #eee; position: relative; }
+    #list-picker-title { font-size: 14px; font-weight: 600; color: #111; }
+    #list-picker-subtitle { font-size: 12.5px; color: #777; margin-top: 2px; }
+    #list-picker-close { position: absolute; top: 12px; right: 16px; font-size: 20px; cursor: pointer; color: #999; line-height: 1; }
+    #list-picker-close:hover { color: #333; }
+    #list-picker-items { overflow-y: auto; }
+    .picker-item { padding: 13px 18px; border-bottom: 1px solid #f2f2f2; cursor: pointer; display: flex; align-items: center; gap: 14px; transition: background 0.12s; }
+    .picker-item:hover { background: #f7f7f7; }
+    .picker-item:active { background: #eee; }
+    .item-radio { width: 20px; height: 20px; border: 2px solid #128C7E; border-radius: 50%; flex-shrink: 0; }
+    .item-label { font-size: 14.5px; color: #111; font-weight: 500; }
+    .item-desc { font-size: 12px; color: #888; margin-top: 2px; }
+
+    /* ─── DEMO CONTROLS ─── */
+    #demo-controls {
+      background: #111;
+      color: #e0e0e0;
+      border-radius: 14px;
+      padding: 18px;
+      width: 270px;
+      flex-shrink: 0;
+      font-size: 13px;
+      height: fit-content;
+      position: sticky;
+      top: 28px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      border: 1px solid #1e1e1e;
+    }
+    #demo-controls h3 { color: #25D366; font-size: 13px; font-weight: 700; margin-bottom: 14px; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; justify-content: space-between; }
+    .ctrl-section { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #222; }
+    .ctrl-section:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .ctrl-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .ctrl-input {
+      width: 100%; background: #1a1a1a; border: 1px solid #2a2a2a;
+      border-radius: 8px; padding: 8px 10px; color: #e0e0e0;
+      font-size: 13px; font-family: inherit; outline: none; margin-bottom: 8px;
+    }
+    .ctrl-input:focus { border-color: #128C7E; }
+    #restart-btn {
+      display: block; width: 100%; padding: 9px;
+      background: #075E54; color: white; border: none;
+      border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: background 0.2s; letter-spacing: 0.03em;
+    }
+    #restart-btn:hover { background: #128C7E; }
+    .status-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    .status-key { color: #666; font-size: 12px; }
+    .status-val { color: #e0e0e0; font-size: 12px; font-weight: 500; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    .badge-auth   { background: #1a2a4a; color: #64b5f6; }
+    .badge-book   { background: #1a3a1a; color: #81c784; }
+    .badge-reschedule { background: #3a2a1a; color: #ffb74d; }
+    .badge-cancel { background: #3a1a1a; color: #ef9a9a; }
+    .badge-none   { background: #222; color: #555; }
+    .data-field { display: flex; gap: 6px; margin-bottom: 4px; align-items: flex-start; }
+    .data-key { color: #555; font-size: 11px; min-width: 80px; flex-shrink: 0; }
+    .data-val { color: #ccc; font-size: 11px; word-break: break-all; }
+
+    /* ─── SETTINGS FAB (mobile only) ─── */
+    #ctrl-toggle-btn {
+      display: none;
+      position: absolute; bottom: 68px; right: 14px;
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #075E54, #128C7E);
+      border: none; border-radius: 50%; color: white; font-size: 20px;
+      cursor: pointer; z-index: 100;
+      box-shadow: 0 3px 14px rgba(0,0,0,0.55);
+      align-items: center; justify-content: center;
+      transition: transform 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #ctrl-toggle-btn:active { transform: scale(0.9); }
+    #sheet-close-btn { display: none; background: none; border: none; color: #666; font-size: 18px; cursor: pointer; }
+    #ctrl-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 160; }
+    #ctrl-overlay.open { display: block; }
+
+    /* ─── CONFIDENTIAL FOOTER ─── */
+    .confidential { font-size: 10px; color: #333; text-align: center; margin-top: 12px; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 767px) {
+      body { padding: 0; gap: 0; background: #E5DDD5; align-items: stretch; }
+      #phone-frame { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; flex-shrink: 1; }
+      #list-picker { width: 100%; }
+      #demo-controls {
+        position: fixed; bottom: 0; left: 0; right: 0;
+        width: 100%; max-height: 75dvh; overflow-y: auto;
+        border-radius: 16px 16px 0 0;
+        z-index: 200;
+        display: none;
+        padding-bottom: env(safe-area-inset-bottom, 16px);
+        animation: slide-up 0.22s ease-out;
+      }
+      #demo-controls.open { display: block; }
+      #ctrl-toggle-btn { display: flex; }
+      #sheet-close-btn { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ PHONE FRAME ═══ -->
+<div id="phone-frame">
+
+  <!-- Header -->
+  <div id="wa-header">
+    <span class="back-arrow">‹</span>
+    <div class="avatar">E</div>
+    <div class="contact-info">
+      <div class="name">EPPF Self-Service</div>
+      <div class="status">online</div>
+    </div>
+    <div class="header-icons">
+      <span>📞</span>
+      <span>⋮</span>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div id="chat-area"></div>
+
+  <!-- Settings FAB (mobile) -->
+  <button id="ctrl-toggle-btn" onclick="toggleControls()">⚙</button>
+
+  <!-- Input bar -->
+  <div id="input-bar">
+    <span class="icon-btn">😊</span>
+    <textarea id="text-input" rows="1" placeholder="Type a message" disabled></textarea>
+    <span class="icon-btn">📎</span>
+    <button id="send-btn" onclick="handleInput()" disabled>
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS BACKDROP ═══ -->
+<div id="ctrl-overlay" onclick="toggleControls(false)"></div>
+
+<!-- ═══ LIST PICKER ═══ -->
+<div id="list-picker-overlay">
+  <div id="list-picker">
+    <div id="list-picker-header">
+      <span id="list-picker-close" onclick="closeListPicker()">✕</span>
+      <div id="list-picker-title"></div>
+      <div id="list-picker-subtitle"></div>
+    </div>
+    <div id="list-picker-items"></div>
+  </div>
+</div>
+
+<!-- ═══ DEMO CONTROLS ═══ -->
+<div id="demo-controls">
+  <h3>⚙ Demo Controls <button id="sheet-close-btn" onclick="toggleControls(false)">✕</button></h3>
+
+  <div class="ctrl-section">
+    <div class="ctrl-label">Member Name (for display)</div>
+    <input id="member-name-input" class="ctrl-input" type="text" value="Thabo Nkosi" placeholder="e.g. Thabo Nkosi">
+    <button id="restart-btn" onclick="restartSimulator()">▶ Start Demo</button>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="ctrl-label">Current Flow</div>
+    <div class="status-row">
+      <span class="status-key">Section</span>
+      <span id="stat-section" class="badge badge-none">—</span>
+    </div>
+    <div class="status-row">
+      <span class="status-key">Step</span>
+      <span id="stat-step" class="status-val" style="font-family:monospace;font-size:11px">—</span>
+    </div>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="ctrl-label">Captured Data</div>
+    <div id="captured-data"><span style="color:#333;font-size:12px">Start the demo to begin</span></div>
+  </div>
+
+  <div class="confidential">Confidential client preview · EPPF × Channel Mobile · 2026</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+const state = {
+  currentStep: null,
+  memberName: '',
+  section: null,   // 'auth', 'book', 'reschedule', 'cancel'
+  data: {
+    region: null,
+    regionLabel: null,
+    consultant: null,
+    location: null,
+    date: null,
+    time: null,
+    refNo: null,
+    isReschedule: false,
+    rescheduleOldRef: null
+  },
+  inputLocked: true,
+  stepHistory: [],
+  activeListStepId: null
+};
+
+// ════════════════════════════════════════════════
+//  DEMO DATA
+// ════════════════════════════════════════════════
+const DEMO = {
+  existingRef:        'EPPF-CLO-20260314-A7K2',
+  existingDate:       'Sat, 28 Mar 2026',
+  existingTime:       '09:00',
+  existingRegion:     'Gauteng North (Head Office)',
+  existingConsultant: 'Thuso Mofokeng',
+  existingLocation:   'Sunninghill, Sandton',
+
+  regions: [
+    { id: 'gtn', label: 'Gauteng North (Head Office)', consultant: 'Thuso Mofokeng',    location: 'Sunninghill, Sandton' },
+    { id: 'cpt', label: 'Cape Town (Western Cape)',    consultant: 'Linda Makadikoa',    location: 'Century City, Cape Town' },
+    { id: 'kzn', label: 'KwaZulu-Natal (Durban)',      consultant: 'Noxhanti Mshumpela', location: 'La Lucia, Durban' },
+    { id: 'ect', label: 'Eastern Cape (Gqeberha)',     consultant: 'Seipati Velaphe',    location: 'Greenacres, Gqeberha' },
+    { id: 'mpl', label: 'Mpumalanga (eMalahleni)',     consultant: 'Sam Van der Grijp',  location: 'Witbank CBD' }
+  ],
+
+  times: ['09:00', '10:30', '11:00', '14:00', '15:30'],
+
+  // Generate 5 upcoming weekday dates from tomorrow
+  getUpcomingWeekdays() {
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dates = [];
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    while (dates.length < 5) {
+      if (d.getDay() !== 0 && d.getDay() !== 6) {
+        dates.push(`${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`);
+      }
+      d.setDate(d.getDate() + 1);
+    }
+    return dates;
+  },
+
+  refNo() {
+    const d = new Date();
+    const ymd = d.getFullYear().toString()
+      + String(d.getMonth()+1).padStart(2,'0')
+      + String(d.getDate()).padStart(2,'0');
+    const rand = Math.random().toString(36).substring(2,6).toUpperCase();
+    return `EPPF-CLO-${ymd}-${rand}`;
+  }
+};
+
+// ════════════════════════════════════════════════
+//  STEPS
+// ════════════════════════════════════════════════
+const STEPS = {
+
+  // ── MAIN MENU ─────────────────────────────────
+  main_menu: {
+    type: 'list',
+    delay: 700,
+    botMessage: () => `Welcome to the *EPPF Self-Service Portal*${state.memberName ? ', ' + state.memberName : ''}.
+
+Please make a selection by choosing a number below:`,
+    pickerTitle: 'EPPF Self-Service',
+    pickerSubtitle: 'Type MENU to return here at any time',
+    buttonLabel: 'View options',
+    options: [
+      { id: 'contact',  label: '1. Update Contact Details',  desc: 'Update your personal information' },
+      { id: 'fund',     label: '2. Fund Related Documents',   desc: 'View fund documentation' },
+      { id: 'my_docs',  label: '3. My Documents',             desc: 'View your personal documents' },
+      { id: 'settings', label: '4. Member Settings',          desc: 'Appointments, preferences & more' }
+    ],
+    next: {
+      contact:  'unavailable',
+      fund:     'unavailable',
+      my_docs:  'unavailable',
+      settings: 'auth_id'
+    },
+    onSelect(id) {
+      if (id === 'settings') state.section = 'auth';
+    }
+  },
+
+  unavailable: {
+    type: 'list',
+    delay: 500,
+    botMessage: 'This feature is not part of this demo.\n\nPlease select *Member Settings* to experience the Counselling Booking journey.',
+    pickerTitle: 'EPPF Self-Service',
+    pickerSubtitle: '',
+    buttonLabel: 'View options',
+    options: [
+      { id: 'back', label: '← Back to Main Menu', desc: '' }
+    ],
+    next: { back: 'main_menu' }
+  },
+
+  // ── AUTHENTICATION GATE ────────────────────────
+  auth_id: {
+    type: 'input',
+    delay: 600,
+    botMessage: `*Member Settings* requires identity verification.
+
+Please enter your *13-digit ID Number* to continue:`,
+    field: 'idNumber',
+    placeholder: 'e.g. 8501015009087',
+    validate(val) {
+      if (!/^\d{8,13}$/.test(val.replace(/\s/g,''))) return 'Please enter a valid ID number (8–13 digits).';
+      return null;
+    },
+    next: 'auth_otp'
+  },
+
+  auth_otp: {
+    type: 'input',
+    delay: 700,
+    botMessage: () => `✅ ID Number verified.
+
+A *6-digit One-Time PIN* has been sent to your registered mobile number ending in *\u2022\u2022\u2022 6543*.
+
+Please enter your OTP:`,
+    field: 'otp',
+    placeholder: 'Enter 6-digit OTP',
+    validate(val) {
+      if (!/^\d{6}$/.test(val.trim())) return 'Please enter the 6-digit OTP sent to your phone.';
+      return null;
+    },
+    next: 'auth_processing'
+  },
+
+  auth_processing: {
+    type: 'processing',
+    delay: 1800,
+    botMessage: '🔐 Verifying your identity…',
+    next: 'member_settings'
+  },
+
+  // ── MEMBER SETTINGS MENU ──────────────────────
+  member_settings: {
+    type: 'list',
+    delay: 600,
+    botMessage: () => `✅ *Identity Verified*
+
+Welcome${state.memberName ? ', *' + state.memberName + '*' : ''}. You are now in *Member Settings*.
+
+What would you like to do?`,
+    pickerTitle: 'Member Settings',
+    pickerSubtitle: 'Counselling Appointment Management',
+    buttonLabel: 'View options',
+    options: [
+      { id: 'book',       label: '1. Book a Counselling Session',  desc: 'Schedule a new appointment' },
+      { id: 'reschedule', label: '2. Reschedule an Appointment',   desc: 'Change your existing booking' },
+      { id: 'cancel',     label: '3. Cancel an Appointment',       desc: 'Cancel your existing booking' },
+      { id: 'back',       label: '4. Back to Main Menu',           desc: '' }
+    ],
+    next: {
+      book:       'book_region',
+      reschedule: 'reschedule_enter_ref',
+      cancel:     'cancel_enter_ref',
+      back:       'main_menu'
+    },
+    onSelect(id) {
+      const map = { book:'book', reschedule:'reschedule', cancel:'cancel' };
+      if (map[id]) state.section = map[id];
+      if (id === 'book') {
+        state.data.isReschedule = false;
+        state.data.rescheduleOldRef = null;
+      }
+    }
+  },
+
+  // ── BOOKING FLOW ──────────────────────────────
+  book_region: {
+    type: 'list',
+    delay: 600,
+    botMessage: () => state.data.isReschedule
+      ? `Please select the *region* for your rescheduled appointment:`
+      : `Please select your *region* to view available consultants and dates:`,
+    pickerTitle: 'Select Region',
+    pickerSubtitle: 'Consultants are assigned per region',
+    buttonLabel: 'View regions',
+    options: DEMO.regions.map((r, i) => ({
+      id: r.id,
+      label: `${i+1}. ${r.label}`,
+      desc: r.location
+    })),
+    next: {
+      gtn: 'book_dates_loading',
+      cpt: 'book_dates_loading',
+      kzn: 'book_dates_loading',
+      ect: 'book_dates_loading',
+      mpl: 'book_dates_loading'
+    },
+    onSelect(id) {
+      const r = DEMO.regions.find(x => x.id === id);
+      if (r) {
+        state.data.region = r.id;
+        state.data.regionLabel = r.label;
+        state.data.consultant = r.consultant;
+        state.data.location = r.location;
+      }
+    }
+  },
+
+  book_dates_loading: {
+    type: 'processing',
+    delay: 1800,
+    botMessage: () => `🔍 Checking consultant availability for *${state.data.regionLabel}*…`,
+    next: 'book_dates'
+  },
+
+  book_dates: {
+    type: 'list',
+    delay: 400,
+    botMessage: () => {
+      const dates = DEMO.getUpcomingWeekdays();
+      // Store dates in DEMO for reuse
+      DEMO._cachedDates = dates;
+      return `*Available Dates*\n\n📍 *Region:* ${state.data.regionLabel}\n👤 *Consultant:* ${state.data.consultant}\n📌 *Location:* ${state.data.location}\n\nPlease select a *preferred date:*`;
+    },
+    pickerTitle: 'Select a Date',
+    pickerSubtitle: 'Next 5 available weekdays',
+    buttonLabel: 'View dates',
+    get options() {
+      const dates = DEMO.getUpcomingWeekdays();
+      return dates.map((d, i) => ({ id: `d${i}`, label: `${i+1}. ${d}`, desc: '' }));
+    },
+    get next() {
+      const obj = {};
+      [0,1,2,3,4].forEach(i => obj[`d${i}`] = 'book_times');
+      return obj;
+    },
+    onSelect(id) {
+      const idx = parseInt(id.replace('d',''));
+      const dates = DEMO.getUpcomingWeekdays();
+      state.data.date = dates[idx];
+    }
+  },
+
+  book_times: {
+    type: 'list',
+    delay: 500,
+    botMessage: () => `Please select a *preferred time* for your appointment on *${state.data.date}*:`,
+    pickerTitle: 'Select a Time',
+    pickerSubtitle: 'Available slots',
+    buttonLabel: 'View times',
+    options: DEMO.times.map((t, i) => ({ id: `t${i}`, label: `${i+1}. ${t}`, desc: '' })),
+    next: { t0:'book_confirm', t1:'book_confirm', t2:'book_confirm', t3:'book_confirm', t4:'book_confirm' },
+    onSelect(id) {
+      const idx = parseInt(id.replace('t',''));
+      state.data.time = DEMO.times[idx];
+    }
+  },
+
+  book_confirm: {
+    type: 'list',
+    delay: 600,
+    botMessage: () => `*Please confirm your booking details:*
+
+📍 *Region:* ${state.data.regionLabel}
+👤 *Consultant:* ${state.data.consultant}
+📌 *Location:* ${state.data.location}
+📅 *Date:* ${state.data.date}
+🕐 *Time:* ${state.data.time}
+
+_A calendar invite will be sent to your registered email address._
+
+Is this correct?`,
+    pickerTitle: 'Confirm Booking',
+    pickerSubtitle: '',
+    buttonLabel: 'View options',
+    options: [
+      { id: 'confirm', label: '1. Confirm Booking',  desc: 'Proceed with these details' },
+      { id: 'change',  label: '2. Change Details',   desc: 'Select a different region or time' },
+      { id: 'cancel',  label: '3. Cancel',           desc: 'Return to Member Settings' }
+    ],
+    next: {
+      confirm: 'book_processing',
+      change:  'book_region',
+      cancel:  'member_settings'
+    }
+  },
+
+  book_processing: {
+    type: 'processing',
+    delay: 2000,
+    botMessage: () => `📅 Booking your appointment with *${state.data.consultant}*…`,
+    next: 'book_done'
+  },
+
+  book_done: {
+    type: 'done',
+    delay: 700
+  },
+
+  // ── RESCHEDULE FLOW ───────────────────────────
+  reschedule_enter_ref: {
+    type: 'input',
+    delay: 600,
+    botMessage: `Please enter your *booking reference number* to reschedule your appointment.
+
+_Example: EPPF-CLO-20260314-A7K2_
+
+You can also try the demo reference: *EPPF-CLO-20260314-A7K2*`,
+    field: 'lookupRef',
+    placeholder: 'e.g. EPPF-CLO-20260314-A7K2',
+    validate(val) {
+      if (!val.trim()) return 'Please enter your booking reference number.';
+      return null;
+    },
+    next: 'reschedule_lookup'
+  },
+
+  reschedule_lookup: {
+    type: 'processing',
+    delay: 1600,
+    botMessage: () => `🔍 Looking up booking *${state.data.lookupRef}*…`,
+    next: 'reschedule_found'
+  },
+
+  reschedule_found: {
+    type: 'list',
+    delay: 500,
+    botMessage: () => `*Booking Found* ✅
+
+📋 *Reference:* ${DEMO.existingRef}
+📅 *Date:* ${DEMO.existingDate}
+🕐 *Time:* ${DEMO.existingTime}
+📍 *Region:* ${DEMO.existingRegion}
+👤 *Consultant:* ${DEMO.existingConsultant}
+📌 *Location:* ${DEMO.existingLocation}
+
+What would you like to do?`,
+    pickerTitle: 'Reschedule Appointment',
+    pickerSubtitle: '',
+    buttonLabel: 'View options',
+    options: [
+      { id: 'reschedule', label: '1. Reschedule to a New Date', desc: 'Choose a new region, date and time' },
+      { id: 'back',       label: '2. Back to Member Settings',  desc: '' }
+    ],
+    next: {
+      reschedule: 'book_region',
+      back:       'member_settings'
+    },
+    onSelect(id) {
+      if (id === 'reschedule') {
+        state.data.isReschedule = true;
+        state.data.rescheduleOldRef = DEMO.existingRef;
+        state.section = 'reschedule';
+      }
+    }
+  },
+
+  // ── CANCEL FLOW ───────────────────────────────
+  cancel_enter_ref: {
+    type: 'input',
+    delay: 600,
+    botMessage: `Please enter your *booking reference number* to cancel your appointment.
+
+_Example: EPPF-CLO-20260314-A7K2_
+
+You can also try the demo reference: *EPPF-CLO-20260314-A7K2*`,
+    field: 'cancelRef',
+    placeholder: 'e.g. EPPF-CLO-20260314-A7K2',
+    validate(val) {
+      if (!val.trim()) return 'Please enter your booking reference number.';
+      return null;
+    },
+    next: 'cancel_lookup'
+  },
+
+  cancel_lookup: {
+    type: 'processing',
+    delay: 1600,
+    botMessage: () => `🔍 Looking up booking *${state.data.cancelRef}*…`,
+    next: 'cancel_found'
+  },
+
+  cancel_found: {
+    type: 'list',
+    delay: 500,
+    botMessage: () => `*Booking Found* ✅
+
+📋 *Reference:* ${DEMO.existingRef}
+📅 *Date:* ${DEMO.existingDate}
+🕐 *Time:* ${DEMO.existingTime}
+📍 *Region:* ${DEMO.existingRegion}
+👤 *Consultant:* ${DEMO.existingConsultant}
+📌 *Location:* ${DEMO.existingLocation}
+
+Are you sure you want to *cancel* this appointment?
+
+_⚠️ Cancellations made less than 24 hours before the appointment may affect rebooking priority._`,
+    pickerTitle: 'Cancel Appointment',
+    pickerSubtitle: '',
+    buttonLabel: 'View options',
+    options: [
+      { id: 'confirm', label: '1. Yes, Cancel My Appointment', desc: 'This cannot be undone' },
+      { id: 'keep',    label: '2. No, Keep My Appointment',    desc: 'Return to Member Settings' }
+    ],
+    next: {
+      confirm: 'cancel_processing',
+      keep:    'member_settings'
+    }
+  },
+
+  cancel_processing: {
+    type: 'processing',
+    delay: 1500,
+    botMessage: () => `🗑️ Cancelling your appointment (${DEMO.existingRef})…`,
+    next: 'cancel_done'
+  },
+
+  cancel_done: {
+    type: 'cancel_done',
+    delay: 700
+  }
+
+};
+
+// ════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════
+Object.keys(STEPS).forEach(id => { STEPS[id].id = id; });
+
+function ts() {
+  return new Date().toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+function fmt(text) {
+  if (typeof text === 'function') text = text();
+  return text
+    .replace(/\*(.*?)\*/g, '<strong>$1</strong>')
+    .replace(/_(.*?)_/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+function scrollBottom() {
+  const ca = document.getElementById('chat-area');
+  ca.scrollTop = ca.scrollHeight;
+}
+
+// ════════════════════════════════════════════════
+//  RENDER FUNCTIONS
+// ════════════════════════════════════════════════
+function renderDateChip() {
+  const el = document.createElement('div');
+  el.className = 'date-chip';
+  el.textContent = new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('chat-area').appendChild(el);
+}
+
+function renderEncNotice() {
+  const el = document.createElement('div');
+  el.className = 'enc-notice';
+  el.innerHTML = '🔒 Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.';
+  document.getElementById('chat-area').appendChild(el);
+}
+
+function renderBotMessage(text) {
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  row.innerHTML = `<div class="bubble"><div class="content">${fmt(text)}</div><div class="meta"><span class="timestamp">${ts()}</span></div></div>`;
+  document.getElementById('chat-area').appendChild(row);
+  scrollBottom();
+  return row;
+}
+
+function renderBotListMessage(text, step) {
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  row.innerHTML = `<div class="bubble"><div class="content">${fmt(text)}</div><div class="list-btn" onclick="openListPicker('${step.id}')"><span>☰</span> ${step.buttonLabel || 'View options'}</div><div class="meta"><span class="timestamp">${ts()}</span></div></div>`;
+  document.getElementById('chat-area').appendChild(row);
+  scrollBottom();
+}
+
+function renderUserMessage(text) {
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = `<div class="bubble"><div class="content">${fmt(text)}</div><div class="meta"><span class="timestamp">${ts()}</span><span class="ticks">✓✓</span></div></div>`;
+  document.getElementById('chat-area').appendChild(row);
+  scrollBottom();
+}
+
+function renderTypingIndicator() {
+  const row = document.createElement('div');
+  row.className = 'typing-row';
+  row.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+  document.getElementById('chat-area').appendChild(row);
+  scrollBottom();
+  return row;
+}
+
+function showTypingThen(text, delay, opts = {}) {
+  return new Promise(resolve => {
+    const ind = renderTypingIndicator();
+    setTimeout(() => {
+      ind.remove();
+      if (opts.isList) renderBotListMessage(text, opts.step);
+      else renderBotMessage(text);
+      resolve();
+    }, delay || 800);
+  });
+}
+
+// ════════════════════════════════════════════════
+//  INPUT CONTROL
+// ════════════════════════════════════════════════
+function setInput(enabled, step = null) {
+  const inp = document.getElementById('text-input');
+  const btn = document.getElementById('send-btn');
+  inp.disabled = !enabled;
+  btn.disabled = !enabled;
+  if (enabled && step) {
+    inp.placeholder = step.placeholder || 'Type a message';
+  } else if (!enabled) {
+    inp.placeholder = 'Type a message';
+  }
+}
+
+function shakeInput() {
+  const inp = document.getElementById('text-input');
+  inp.style.animation = 'none';
+  requestAnimationFrame(() => { inp.style.animation = 'shake 0.3s ease'; });
+}
+
+// ════════════════════════════════════════════════
+//  BOOKING DONE HANDLER
+// ════════════════════════════════════════════════
+async function processBookingDone(step) {
+  const ref = DEMO.refNo();
+  state.data.refNo = ref;
+
+  const isReschedule = state.data.isReschedule;
+  const oldRef = state.data.rescheduleOldRef;
+
+  const msg1 = isReschedule
+    ? `✅ *Appointment Rescheduled Successfully!*
+
+Your previous booking (*${oldRef}*) has been cancelled and a new appointment confirmed.
+
+*New Reference Number: ${ref}*`
+    : `✅ *Counselling Session Booked!*
+
+Your appointment has been successfully scheduled.
+
+*Reference Number: ${ref}*`;
+
+  const msg2 = `📅 *Appointment Details*
+
+📍 *Region:* ${state.data.regionLabel}
+👤 *Consultant:* ${state.data.consultant}
+📌 *Location:* ${state.data.location}
+📅 *Date:* ${state.data.date}
+🕐 *Time:* ${state.data.time}`;
+
+  const msg3 = `📨 A calendar invite has been sent to your registered email address.
+
+_Please save your reference number *${ref}* for any future changes or cancellations._
+
+To reschedule or cancel, return to *Member Settings* and use the Reschedule or Cancel option.
+
+Type *MENU* to return to the main menu.`;
+
+  for (const msg of [msg1, msg2, msg3]) {
+    await showTypingThen(msg, step.delay || 700);
+  }
+
+  state.section = null;
+  updatePanel();
+}
+
+// ════════════════════════════════════════════════
+//  CANCEL DONE HANDLER
+// ════════════════════════════════════════════════
+async function processCancelDone(step) {
+  const cancelledRef = state.data.cancelRef || DEMO.existingRef;
+
+  const msg1 = `✅ *Appointment Cancelled*
+
+Your appointment has been successfully cancelled.
+
+📋 *Cancelled Reference:* ${cancelledRef}`;
+
+  const msg2 = `If you would like to book a new counselling session, please return to *Member Settings* and select *Book a Counselling Session*.
+
+Type *MENU* to return to the main menu.`;
+
+  for (const msg of [msg1, msg2]) {
+    await showTypingThen(msg, step.delay || 700);
+  }
+
+  state.section = null;
+  updatePanel();
+}
+
+// ════════════════════════════════════════════════
+//  FLOW ENGINE
+// ════════════════════════════════════════════════
+async function processStep(stepId) {
+  const step = STEPS[stepId];
+  if (!step) { console.warn('Unknown step:', stepId); return; }
+
+  if (state.currentStep !== stepId) {
+    state.stepHistory.push(stepId);
+    if (state.stepHistory.length > 14) state.stepHistory.shift();
+  }
+  state.currentStep = stepId;
+  state.inputLocked = true;
+  setInput(false);
+  updatePanel();
+
+  if (step.type === 'list') {
+    const msg = typeof step.botMessage === 'function' ? step.botMessage() : step.botMessage;
+    await showTypingThen(msg, step.delay, { isList: true, step });
+    state.activeListStepId = stepId;
+
+  } else if (step.type === 'input') {
+    const msg = typeof step.botMessage === 'function' ? step.botMessage() : step.botMessage;
+    await showTypingThen(msg, step.delay);
+    state.inputLocked = false;
+    setInput(true, step);
+    document.getElementById('text-input').focus();
+
+  } else if (step.type === 'processing') {
+    const msg = typeof step.botMessage === 'function' ? step.botMessage() : step.botMessage;
+    const ind = renderTypingIndicator();
+    setTimeout(() => {
+      ind.remove();
+      renderBotMessage(msg);
+      setTimeout(() => processStep(step.next), 200);
+    }, step.delay || 1500);
+
+  } else if (step.type === 'bot_only') {
+    const msg = typeof step.botMessage === 'function' ? step.botMessage() : step.botMessage;
+    await showTypingThen(msg, step.delay || 500);
+    setTimeout(() => processStep(step.next), 400);
+
+  } else if (step.type === 'done') {
+    await processBookingDone(step);
+
+  } else if (step.type === 'cancel_done') {
+    await processCancelDone(step);
+  }
+
+  updatePanel();
+}
+
+// ════════════════════════════════════════════════
+//  LIST PICKER
+// ════════════════════════════════════════════════
+function openListPicker(stepId) {
+  const step = STEPS[stepId];
+  if (!step) return;
+  state.activeListStepId = stepId;
+
+  document.getElementById('list-picker-title').textContent = step.pickerTitle || '';
+  document.getElementById('list-picker-subtitle').textContent = step.pickerSubtitle || '';
+
+  const opts = typeof step.options === 'function' ? step.options() : step.options;
+  const items = document.getElementById('list-picker-items');
+  items.innerHTML = opts.map(opt => `
+    <div class="picker-item" onclick="handleListSelect('${stepId}','${opt.id}')">
+      <div class="item-radio"></div>
+      <div>
+        <div class="item-label">${opt.label}</div>
+        ${opt.desc ? `<div class="item-desc">${opt.desc}</div>` : ''}
+      </div>
+    </div>`).join('');
+
+  document.getElementById('list-picker-overlay').classList.add('open');
+}
+
+function closeListPicker() {
+  document.getElementById('list-picker-overlay').classList.remove('open');
+}
+
+function handleListSelect(stepId, optionId) {
+  const step = STEPS[stepId];
+  const opts = typeof step.options === 'function' ? step.options() : step.options;
+  const option = opts.find(o => o.id === optionId);
+  if (!option) return;
+  closeListPicker();
+  if (step.onSelect) step.onSelect(optionId);
+  renderUserMessage(option.label.replace(/^[0-9]+\.\s*/, '').replace(/^←\s*/, ''));
+  const nextMap = typeof step.next === 'function' ? step.next() : step.next;
+  const nextId = nextMap._any || nextMap[optionId];
+  setTimeout(() => processStep(nextId), 350);
+  updatePanel();
+}
+
+// ════════════════════════════════════════════════
+//  TEXT INPUT HANDLER
+// ════════════════════════════════════════════════
+function handleInput() {
+  const step = STEPS[state.currentStep];
+  if (!step || step.type !== 'input' || state.inputLocked) return;
+
+  const inp = document.getElementById('text-input');
+  const value = inp.value.trim();
+  const upper = value.toUpperCase();
+
+  if (upper === 'MENU') {
+    renderUserMessage(value);
+    inp.value = '';
+    setInput(false);
+    state.data = {};
+    state.section = null;
+    setTimeout(() => processStep('main_menu'), 350);
+    return;
+  }
+
+  if (!value) { shakeInput(); return; }
+
+  if (step.validate) {
+    const err = step.validate(value);
+    if (err) {
+      renderUserMessage(value);
+      inp.value = '';
+      setTimeout(() => {
+        renderBotMessage('⚠️ ' + err + '\n\nPlease try again:');
+        state.inputLocked = false;
+        setInput(true, step);
+        document.getElementById('text-input').focus();
+      }, 400);
+      return;
+    }
+  }
+
+  if (step.field) state.data[step.field] = value;
+
+  renderUserMessage(value);
+  inp.value = '';
+  inp.style.height = 'auto';
+  setInput(false);
+  setTimeout(() => processStep(step.next), 350);
+  updatePanel();
+}
+
+// ════════════════════════════════════════════════
+//  DEMO PANEL
+// ════════════════════════════════════════════════
+function updatePanel() {
+  const sEl = document.getElementById('stat-section');
+  if (state.section) {
+    const cls = {auth:'badge-auth', book:'badge-book', reschedule:'badge-reschedule', cancel:'badge-cancel'}[state.section] || 'badge-none';
+    sEl.className = 'badge ' + cls;
+    sEl.textContent = state.section.toUpperCase();
+  } else {
+    sEl.className = 'badge badge-none';
+    sEl.textContent = '—';
+  }
+
+  document.getElementById('stat-step').textContent = state.currentStep || '—';
+
+  const cd = document.getElementById('captured-data');
+  const rows = [];
+  if (state.memberName)         rows.push({ k: 'Member',     v: state.memberName });
+  if (state.data.regionLabel)   rows.push({ k: 'Region',     v: state.data.regionLabel });
+  if (state.data.consultant)    rows.push({ k: 'Consultant', v: state.data.consultant });
+  if (state.data.date)          rows.push({ k: 'Date',       v: state.data.date });
+  if (state.data.time)          rows.push({ k: 'Time',       v: state.data.time });
+  if (state.data.refNo)         rows.push({ k: 'Ref No',     v: state.data.refNo });
+  if (state.data.lookupRef)     rows.push({ k: 'Lookup Ref', v: state.data.lookupRef });
+  if (state.data.cancelRef)     rows.push({ k: 'Cancel Ref', v: state.data.cancelRef });
+
+  cd.innerHTML = rows.length
+    ? rows.map(r => `<div class="data-field"><span class="data-key">${r.k}</span><span class="data-val">${r.v}</span></div>`).join('')
+    : '<span style="color:#333;font-size:12px">No data captured yet</span>';
+}
+
+// ════════════════════════════════════════════════
+//  DEMO CONTROLS TOGGLE
+// ════════════════════════════════════════════════
+function toggleControls(forceOpen) {
+  const panel = document.getElementById('demo-controls');
+  const overlay = document.getElementById('ctrl-overlay');
+  const isOpen = panel.classList.contains('open');
+  const open = forceOpen !== undefined ? forceOpen : !isOpen;
+  panel.classList.toggle('open', open);
+  overlay.classList.toggle('open', open);
+}
+
+// ════════════════════════════════════════════════
+//  RESTART
+// ════════════════════════════════════════════════
+function restartSimulator() {
+  state.currentStep = null;
+  state.memberName = document.getElementById('member-name-input').value.trim();
+  state.section = null;
+  state.data = {
+    region: null, regionLabel: null, consultant: null, location: null,
+    date: null, time: null, refNo: null,
+    isReschedule: false, rescheduleOldRef: null
+  };
+  state.inputLocked = true;
+  state.stepHistory = [];
+  state.activeListStepId = null;
+
+  document.getElementById('chat-area').innerHTML = '';
+  const inp = document.getElementById('text-input');
+  inp.value = '';
+  inp.style.height = 'auto';
+  setInput(false);
+  closeListPicker();
+  updatePanel();
+
+  renderDateChip();
+  renderEncNotice();
+
+  setTimeout(() => {
+    renderUserMessage('Hi');
+    setTimeout(() => processStep('main_menu'), 800);
+  }, 300);
+
+  document.getElementById('restart-btn').textContent = '↺ Restart Demo';
+  toggleControls(false);
+}
+
+// ════════════════════════════════════════════════
+//  WIRE UP
+// ════════════════════════════════════════════════
+document.getElementById('send-btn').addEventListener('click', handleInput);
+
+document.getElementById('text-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleInput();
+  }
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+
+document.getElementById('text-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+
+document.getElementById('list-picker-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeListPicker();
+});
+</script>
+</body>
+</html>

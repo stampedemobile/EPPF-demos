@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EPPF — Call Centre CSAT Member Experience Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: #0f1623;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ─── CONTROL BAR ─── */
+    #control-bar {
+      background: linear-gradient(90deg, #0a4d51 0%, #0d6b71 55%, #0a4d51 100%);
+      color: white;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 14px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.55);
+      z-index: 100;
+    }
+    .cb-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .cb-logo-badge {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      color: #7ee8ed;
+    }
+    .cb-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.85); white-space: nowrap; }
+    .cb-sep { color: rgba(255,255,255,0.2); font-size: 20px; flex-shrink: 0; }
+
+    .scenario-group { display: flex; gap: 6px; flex-shrink: 0; }
+    .scen-btn {
+      padding: 5px 13px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(255,255,255,0.22);
+      background: transparent;
+      color: rgba(255,255,255,0.55);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .scen-btn:hover { border-color: rgba(255,255,255,0.5); color: rgba(255,255,255,0.9); }
+    .scen-btn.active-good { background: rgba(37,211,102,0.18); border-color: #25D366; color: #80ffaa; }
+    .scen-btn.active-bad  { background: rgba(255,193,7,0.18);  border-color: #ffc107; color: #ffd54f; }
+
+    #step-label {
+      flex: 1;
+      font-size: 12px;
+      color: rgba(255,255,255,0.55);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-style: italic;
+      min-width: 0;
+    }
+    #step-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .ctrl-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: white;
+      padding: 5px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.15s;
+      letter-spacing: 0.02em;
+      font-family: inherit;
+    }
+    .ctrl-btn:hover:not(:disabled) { background: rgba(255,255,255,0.22); }
+    .ctrl-btn:disabled { opacity: 0.28; cursor: not-allowed; }
+    #step-counter {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.85);
+      min-width: 78px;
+      text-align: center;
+      background: rgba(0,0,0,0.22);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .cb-hint { font-size: 10.5px; color: rgba(255,255,255,0.28); white-space: nowrap; flex-shrink: 0; }
+
+    /* ─── MAIN CONTENT ─── */
+    #main-content {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .phone-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      height: 100%;
+      max-height: 720px;
+    }
+    .panel-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.3);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      text-align: center;
+    }
+
+    /* ─── PHONE FRAME ─── */
+    #phone-frame {
+      width: 375px;
+      flex: 1;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.75);
+    }
+
+    /* ─── WA HEADER ─── */
+    #wa-header {
+      background: #075E54;
+      color: white;
+      padding: 8px 12px 8px 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 58px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .wa-back { font-size: 20px; opacity: 0.9; padding: 4px; }
+    .wa-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #128C7E;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; flex-shrink: 0; color: white;
+      letter-spacing: 0.02em;
+    }
+    .wa-contact { flex: 1; }
+    .wa-name { font-size: 16px; font-weight: 600; line-height: 1.2; }
+    .wa-status { font-size: 12px; opacity: 0.82; }
+    .wa-icons { display: flex; gap: 18px; opacity: 0.9; font-size: 18px; }
+
+    /* ─── CHAT AREA ─── */
+    #chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background-color: #E5DDD5;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M30 0C13.4 0 0 13.4 0 30s13.4 30 30 30 30-13.4 30-30S46.6 0 30 0zm0 54C16.7 54 6 43.3 6 30S16.7 6 30 6s24 10.7 24 24-10.7 24-24 24z' fill='%23ccc2b4' fill-opacity='0.12'/%3E%3C/svg%3E");
+    }
+    #chat-area::-webkit-scrollbar { width: 3px; }
+    #chat-area::-webkit-scrollbar-thumb { background: #bbb; border-radius: 2px; }
+
+    .date-chip {
+      text-align: center;
+      margin: 8px auto 4px;
+      background: rgba(225,245,254,0.88);
+      color: #555;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      width: fit-content;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+    }
+    .enc-notice {
+      text-align: center;
+      margin: 2px 10px 6px;
+      background: rgba(255,249,196,0.92);
+      color: #666;
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      line-height: 1.5;
+    }
+    .closed-chip {
+      text-align: center;
+      margin: 10px auto;
+      background: rgba(0,0,0,0.07);
+      color: #666;
+      font-size: 12px;
+      padding: 7px 16px;
+      border-radius: 8px;
+      width: fit-content;
+      max-width: 88%;
+      line-height: 1.7;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.07);
+    }
+    .closed-chip strong { color: #444; }
+
+    /* ─── MESSAGE ROWS ─── */
+    .msg-row { display: flex; flex-direction: column; margin: 2px 0; }
+    .msg-row.bot-side  { align-items: flex-start; }
+    .msg-row.user-side { align-items: flex-end; }
+    .bubble {
+      max-width: 82%;
+      padding: 7px 9px 5px 9px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.47;
+      word-break: break-word;
+      animation: msgPop 0.22s ease-out;
+    }
+    @keyframes msgPop {
+      from { opacity: 0; transform: scale(0.97) translateY(3px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .bot-side .bubble {
+      background: #fff;
+      border-top-left-radius: 0;
+      color: #111;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    }
+    .user-side .bubble {
+      background: #DCF8C6;
+      border-top-right-radius: 0;
+      color: #111;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    }
+    .bubble-sender { font-size: 12px; font-weight: 700; color: #007B7F; margin-bottom: 2px; }
+    .bubble-text { white-space: pre-wrap; }
+    .bubble-meta {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 3px; margin-top: 4px;
+    }
+    .bubble-time  { font-size: 11px; color: rgba(0,0,0,0.4); white-space: nowrap; }
+    .bubble-ticks { font-size: 13px; color: #4fc3f7; line-height: 1; }
+
+    /* ─── TYPING INDICATOR ─── */
+    .typing-row { display: flex; flex-direction: column; align-items: flex-start; margin: 4px 0; }
+    .typing-bubble {
+      display: flex; align-items: center; gap: 5px;
+      padding: 10px 14px;
+      background: #fff;
+      border-radius: 8px; border-top-left-radius: 0;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+      width: fit-content;
+    }
+    .typing-bubble span {
+      width: 7px; height: 7px; background: #90A4AE;
+      border-radius: 50%; display: inline-block;
+      animation: typing-bounce 1.3s infinite ease-in-out;
+    }
+    .typing-bubble span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-bubble span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes typing-bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.6; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* ─── CSAT LIST BUTTON (inline in bubble) ─── */
+    .csat-list-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 8px;
+      border-top: 1px solid rgba(0,0,0,0.1);
+      padding-top: 8px;
+      color: #0084C8;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.15s;
+    }
+    .csat-list-btn:hover { opacity: 0.7; }
+    .csat-list-btn .list-icon { font-size: 15px; }
+
+    /* ─── RATING PICKER OVERLAY ─── */
+    #rating-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 300;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    #rating-overlay.open { display: flex; }
+
+    #rating-sheet {
+      background: #fff;
+      width: 375px;
+      border-radius: 16px 16px 0 0;
+      overflow: hidden;
+      animation: slide-up 0.24s ease-out;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+    @keyframes slide-up {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+
+    #rating-sheet-header {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid #eee;
+      position: relative;
+      flex-shrink: 0;
+    }
+    #rating-sheet-title    { font-size: 15px; font-weight: 700; color: #111; }
+    #rating-sheet-subtitle { font-size: 12.5px; color: #888; margin-top: 3px; }
+    #rating-sheet-close {
+      position: absolute;
+      top: 14px; right: 16px;
+      font-size: 20px;
+      cursor: pointer;
+      color: #aaa;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+    #rating-sheet-close:hover { color: #333; }
+
+    #rating-sheet-items { overflow-y: auto; }
+    .rating-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 13px 18px;
+      border-bottom: 1px solid #f2f2f2;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .rating-item:hover  { background: #f7f7f7; }
+    .rating-item:active { background: #eee; }
+    .rating-radio {
+      width: 20px; height: 20px;
+      border: 2px solid #128C7E;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .rating-num {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111;
+      min-width: 26px;
+    }
+    .rating-label { font-size: 13px; color: #666; }
+
+    /* ─── INPUT BAR (display only) ─── */
+    #wa-input {
+      background: #F0F0F0;
+      padding: 7px 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border-top: 1px solid #ddd;
+      flex-shrink: 0;
+    }
+    .wa-ib-icon { font-size: 22px; color: #aaa; width: 28px; text-align: center; }
+    .wa-text-field {
+      flex: 1;
+      background: white;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 14px;
+      color: #ccc;
+      font-family: inherit;
+      user-select: none;
+    }
+    .wa-send {
+      width: 38px; height: 38px;
+      background: #aaa;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 16px; flex-shrink: 0;
+    }
+
+    .chat-placeholder {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      color: rgba(0,0,0,0.3);
+      font-size: 13px;
+      padding: 20px;
+      text-align: center;
+    }
+    .chat-placeholder .ph-icon { font-size: 38px; opacity: 0.3; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ -->
+<!--  CONTROL BAR                               -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="control-bar">
+  <div class="cb-brand">
+    <div class="cb-logo-badge">EPPF</div>
+    <div class="cb-title">Call Centre CSAT Demo</div>
+  </div>
+  <div class="cb-sep">|</div>
+  <div class="scenario-group">
+    <button class="scen-btn" id="btn-good" onclick="setScenario('good')">✅ Good Experience</button>
+    <button class="scen-btn" id="btn-bad"  onclick="setScenario('bad')">⚠️ Poor Experience</button>
+  </div>
+  <div class="cb-sep">|</div>
+  <div id="step-label">Select a scenario above to begin</div>
+  <div id="step-controls">
+    <span class="cb-hint">← →</span>
+    <button class="ctrl-btn" id="btn-prev" onclick="prevStep()" disabled>← Prev</button>
+    <div id="step-counter">— / —</div>
+    <button class="ctrl-btn" id="btn-next" onclick="nextStep()" disabled>Next →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!--  MAIN CONTENT                              -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="main-content">
+  <div class="phone-wrap">
+    <div class="panel-label">Member's WhatsApp</div>
+    <div id="phone-frame">
+
+      <div id="wa-header">
+        <span class="wa-back">←</span>
+        <div class="wa-avatar">EP</div>
+        <div class="wa-contact">
+          <div class="wa-name">EPPF Member Services</div>
+          <div class="wa-status">Call Centre · Online</div>
+        </div>
+        <div class="wa-icons"><span>📞</span><span>⋮</span></div>
+      </div>
+
+      <div id="chat-area">
+        <div class="chat-placeholder">
+          <div class="ph-icon">💬</div>
+          <div>Select a scenario above to begin the demo</div>
+        </div>
+      </div>
+
+      <div id="wa-input">
+        <span class="wa-ib-icon">🙂</span>
+        <div class="wa-text-field">Type a message</div>
+        <span class="wa-ib-icon" style="font-size:18px;">📎</span>
+        <div class="wa-send">➤</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!--  RATING PICKER OVERLAY                     -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="rating-overlay" onclick="handleOverlayClick(event)">
+  <div id="rating-sheet">
+    <div id="rating-sheet-header">
+      <span id="rating-sheet-close" onclick="closeRatingPicker()">✕</span>
+      <div id="rating-sheet-title">Rate your experience</div>
+      <div id="rating-sheet-subtitle">1 = Very Poor &nbsp;·&nbsp; 10 = Excellent</div>
+    </div>
+    <div id="rating-sheet-items">
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">1</div><div class="rating-label">Very Poor</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">2</div><div class="rating-label">Poor</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">3</div><div class="rating-label">Below Average</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">4</div><div class="rating-label">Below Average</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">5</div><div class="rating-label">Average</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">6</div><div class="rating-label">Above Average</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">7</div><div class="rating-label">Good</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">8</div><div class="rating-label">Very Good</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">9</div><div class="rating-label">Excellent</div></div>
+      <div class="rating-item" onclick="closeRatingPicker()"><div class="rating-radio"></div><div class="rating-num">10</div><div class="rating-label">Outstanding</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!--  SCRIPT                                    -->
+<!-- ═══════════════════════════════════════════ -->
+<script>
+
+// ════════════════════════════════════════════════════
+//  SCENARIO DATA
+// ════════════════════════════════════════════════════
+
+const SCENARIOS = {
+
+  good: {
+    label: 'Good Experience',
+    steps: [
+      {
+        label: 'Chat initiated — welcome message sent to member',
+        msg: { type: 'bot', text: 'Welcome to *EPPF Member Services*. You are now connected to an agent.', time: '09:14' }
+      },
+      {
+        label: 'Agent Lerato greets member warmly and professionally',
+        msg: { type: 'agent', sender: 'Lerato', text: 'Good day! 😊 My name is *Lerato* from EPPF Member Services. How may I assist you today?', time: '09:15' }
+      },
+      {
+        label: 'Member requests pension fund balance information',
+        msg: { type: 'user', text: "Hi Lerato, I'd like to check my pension fund balance please.", time: '09:15' }
+      },
+      {
+        label: 'Agent pulling up member balance...',
+        msg: { type: 'typing' }
+      },
+      {
+        label: 'Agent: happy to help — provides fund balance directly',
+        msg: { type: 'agent', sender: 'Lerato', text: "Happy to help! 😊\n\nYour current fund balance as at *28 February 2026* is:\n\n*R 342,180.50*\n\nIs there anything else I can help you with today?", time: '09:16' }
+      },
+      {
+        label: 'Member asks about monthly contribution amount',
+        msg: { type: 'user', text: "Thank you! Can you also tell me what my monthly contribution is?", time: '09:16' }
+      },
+      {
+        label: 'Agent directs member to portal and self-service chatbot for contribution history',
+        msg: { type: 'agent', sender: 'Lerato', text: "Your full contribution history and fund statements are available on the *EPPF portal* at eppf.co.za or via the *EPPF self-service chatbot*.\n\nIs there anything else I can assist you with today?", time: '09:17' }
+      },
+      {
+        label: 'Member is satisfied — no further queries',
+        msg: { type: 'user', text: "No, that's everything — thank you so much, Lerato! 😊", time: '09:17' }
+      },
+      {
+        label: 'Agent closes chat professionally with a warm farewell',
+        msg: { type: 'agent', sender: 'Lerato', text: "It's been my pleasure assisting you today! 😊\n\nI'll be closing this chat now. Please take a moment to rate your experience — your feedback helps us serve you better.\n\nHave a wonderful day! ☀️", time: '09:18' }
+      },
+      {
+        label: 'Chat closed by agent — reference number issued',
+        msg: { type: 'closed', ref: '260326/001' }
+      },
+      {
+        label: 'CSAT survey initiated — member taps to rate experience',
+        msg: { type: 'csat-prompt', time: '09:18' }
+      },
+      {
+        label: 'Member selects rating: 9 out of 10',
+        msg: { type: 'user', text: '9', time: '09:19' }
+      },
+      {
+        label: 'Bot requests a written feedback comment',
+        msg: { type: 'csat-comment', time: '09:19' }
+      },
+      {
+        label: 'Member submits a positive feedback comment',
+        msg: { type: 'user', text: "Lerato was very professional, patient and knowledgeable. She resolved my query quickly and explained everything clearly. Excellent service! 👏", time: '09:20' }
+      },
+      {
+        label: 'Survey complete — member thanked for their feedback',
+        msg: { type: 'csat-thanks', variant: 'good', time: '09:20' }
+      }
+    ]
+  },
+
+  bad: {
+    label: 'Poor Experience',
+    steps: [
+      {
+        label: 'Chat initiated — welcome message sent to member',
+        msg: { type: 'bot', text: 'Welcome to *EPPF Member Services*. You are now connected to an agent.', time: '10:32' }
+      },
+      {
+        label: 'Agent Bongani greets member dismissively',
+        msg: { type: 'agent', sender: 'Bongani', text: 'Hi. What do you want?', time: '10:34' }
+      },
+      {
+        label: 'Member requests withdrawal benefits information',
+        msg: { type: 'user', text: "Hello, I need information about my withdrawal benefits please.", time: '10:34' }
+      },
+      {
+        label: 'Agent dismissively deflects — refers to website',
+        msg: { type: 'agent', sender: 'Bongani', text: "You need to go to the website for that.", time: '10:35' }
+      },
+      {
+        label: 'Member explains the website did not have what they needed',
+        msg: { type: 'user', text: "I tried the website but couldn't find the information I needed. Can you please help me?", time: '10:36' }
+      },
+      {
+        label: 'Agent unable to assist — refers member to phone line',
+        msg: { type: 'agent', sender: 'Bongani', text: "I can't access that information right now. You need to call our head office.", time: '10:37' }
+      },
+      {
+        label: 'Member questions why WhatsApp channel cannot assist',
+        msg: { type: 'user', text: "But I am contacting EPPF through WhatsApp — isn't this the right channel for member queries?", time: '10:38' }
+      },
+      {
+        label: 'Agent provides phone number only — no further assistance',
+        msg: { type: 'agent', sender: 'Bongani', text: "Call 0800 117 669.", time: '10:39' }
+      },
+      {
+        label: 'Member requests escalation to a supervisor',
+        msg: { type: 'user', text: "That's really not helpful. Can I please speak to a supervisor?", time: '10:39' }
+      },
+      {
+        label: 'Agent closes chat abruptly — query unresolved',
+        msg: { type: 'agent', sender: 'Bongani', text: "The supervisor is busy. I'm closing this chat.", time: '10:40' }
+      },
+      {
+        label: 'Chat closed by agent — reference number issued',
+        msg: { type: 'closed', ref: '260326/002' }
+      },
+      {
+        label: 'CSAT survey initiated — member taps to rate experience',
+        msg: { type: 'csat-prompt', time: '10:40' }
+      },
+      {
+        label: 'Member selects rating: 2 out of 10',
+        msg: { type: 'user', text: '2', time: '10:41' }
+      },
+      {
+        label: 'Bot requests a written feedback comment',
+        msg: { type: 'csat-comment', time: '10:41' }
+      },
+      {
+        label: 'Member submits a strongly negative feedback comment',
+        msg: { type: 'user', text: "Extremely unhelpful. Did not resolve my query, was dismissive and refused to connect me to a supervisor. This was a very disappointing experience.", time: '10:42' }
+      },
+      {
+        label: 'Survey complete — member thanked for their feedback',
+        msg: { type: 'csat-thanks', variant: 'bad', time: '10:42' }
+      }
+    ]
+  }
+
+};
+
+// ════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════
+
+let currentScenarioId = null;
+let currentStep = 0;
+
+// ════════════════════════════════════════════════════
+//  CONTROLS
+// ════════════════════════════════════════════════════
+
+function setScenario(id) {
+  currentScenarioId = id;
+  currentStep = 0;
+  document.getElementById('btn-good').className = 'scen-btn' + (id === 'good' ? ' active-good' : '');
+  document.getElementById('btn-bad').className  = 'scen-btn' + (id === 'bad'  ? ' active-bad'  : '');
+  closeRatingPicker();
+  render();
+}
+
+function prevStep() {
+  if (currentScenarioId && currentStep > 0) { currentStep--; closeRatingPicker(); render(); }
+}
+
+function nextStep() {
+  if (!currentScenarioId) return;
+  const steps = SCENARIOS[currentScenarioId].steps;
+  if (currentStep < steps.length - 1) { currentStep++; closeRatingPicker(); render(); }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextStep();
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   prevStep();
+});
+
+// ════════════════════════════════════════════════════
+//  RATING PICKER
+// ════════════════════════════════════════════════════
+
+function openRatingPicker() {
+  document.getElementById('rating-overlay').classList.add('open');
+}
+
+function closeRatingPicker() {
+  document.getElementById('rating-overlay').classList.remove('open');
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('rating-overlay')) closeRatingPicker();
+}
+
+// ════════════════════════════════════════════════════
+//  RENDERING
+// ════════════════════════════════════════════════════
+
+function fmtText(raw) {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\*(.*?)\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+function buildBubble(msg) {
+  const isBotSide = ['bot','agent','csat-prompt','csat-comment','csat-thanks'].includes(msg.type);
+  const rowClass  = isBotSide ? 'bot-side' : 'user-side';
+  const time  = msg.time  ? `<span class="bubble-time">${msg.time}</span>` : '';
+  const ticks = !isBotSide ? '<span class="bubble-ticks">✓✓</span>' : '';
+
+  let inner = '';
+
+  switch (msg.type) {
+    case 'bot':
+      inner = `<div class="bubble-text">${fmtText(msg.text)}</div><div class="bubble-meta">${time}</div>`;
+      break;
+
+    case 'agent':
+      inner = `<div class="bubble-sender">${msg.sender}</div><div class="bubble-text">${fmtText(msg.text)}</div><div class="bubble-meta">${time}</div>`;
+      break;
+
+    case 'user':
+      inner = `<div class="bubble-text">${fmtText(msg.text)}</div><div class="bubble-meta">${time}${ticks}</div>`;
+      break;
+
+    case 'csat-prompt':
+      inner = `
+        <div class="bubble-text">Hi! We value your feedback. 🌟<br><br>Please rate your experience with our agent today.<br><br><em style="font-size:12px;color:#777;">1 = Very Poor &nbsp;·&nbsp; 10 = Excellent</em></div>
+        <div class="csat-list-btn" onclick="openRatingPicker()">
+          <span class="list-icon">≡</span> Rate your experience
+        </div>
+        <div class="bubble-meta" style="margin-top:6px;">${time}</div>`;
+      break;
+
+    case 'csat-comment':
+      inner = `<div class="bubble-text">Thank you for your rating! 😊<br><br>Please share any additional comments about your experience with us today.</div><div class="bubble-meta">${time}</div>`;
+      break;
+
+    case 'csat-thanks':
+      const txt = msg.variant === 'good'
+        ? "Thank you for your valuable feedback! 🙏<br><br>Your response has been recorded. We continuously strive to improve our member services and your feedback makes a real difference.<br><br>Have a wonderful day! 🌟"
+        : "Thank you for your feedback. 🙏<br><br>Your response has been recorded. We take all member feedback seriously and will use it to improve our service.<br><br>We sincerely apologise for any inconvenience experienced today. Have a good day.";
+      inner = `<div class="bubble-text">${txt}</div><div class="bubble-meta">${time}</div>`;
+      break;
+  }
+
+  return `<div class="msg-row ${rowClass}"><div class="bubble">${inner}</div></div>`;
+}
+
+function render() {
+  if (!currentScenarioId) return;
+
+  const scenario = SCENARIOS[currentScenarioId];
+  const steps    = scenario.steps;
+  const total    = steps.length;
+  const step     = steps[currentStep];
+
+  document.getElementById('step-label').textContent   = step.label;
+  document.getElementById('step-counter').textContent = `Step ${currentStep + 1} / ${total}`;
+  document.getElementById('btn-prev').disabled = currentStep === 0;
+  document.getElementById('btn-next').disabled = currentStep === total - 1;
+
+  let html = '';
+  html += `<div class="date-chip">Thursday, 26 March 2026</div>`;
+  html += `<div class="enc-notice">🔒 Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.</div>`;
+
+  for (let i = 0; i <= currentStep; i++) {
+    const msg = steps[i].msg;
+
+    if (msg.type === 'typing') {
+      if (i === currentStep) {
+        html += `<div class="typing-row"><div class="typing-bubble"><span></span><span></span><span></span></div></div>`;
+      }
+    } else if (msg.type === 'closed') {
+      html += `<div class="closed-chip">🔒 This chat has been closed by the agent.<br>Reference: <strong>${msg.ref}</strong></div>`;
+    } else {
+      html += buildBubble(msg);
+    }
+  }
+
+  const chat = document.getElementById('chat-area');
+  chat.innerHTML = html;
+  requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+}
+
+// Auto-start on Good Experience
+setScenario('good');
+
+</script>
+</body>
+</html>
